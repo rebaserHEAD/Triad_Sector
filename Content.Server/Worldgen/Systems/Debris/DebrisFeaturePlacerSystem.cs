@@ -11,6 +11,8 @@ using Robust.Shared.Map.Components;
 using Robust.Shared.Random;
 using Robust.Shared.Utility;
 using Content.Server._NF.Worldgen.Components.Debris; // Frontier
+using Content.Shared._Triad.CCVar; // Triad: records gate
+using Robust.Shared.Configuration; // Triad: records gate
 
 namespace Content.Server.Worldgen.Systems.Debris;
 
@@ -26,6 +28,7 @@ public sealed partial class DebrisFeaturePlacerSystem : BaseWorldSystem
     [Dependency] private ILogManager _logManager = default!;
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private IConfigurationManager _cfg = default!; // Triad: records gate
 
     private ISawmill _sawmill = default!;
 
@@ -154,6 +157,12 @@ public sealed partial class DebrisFeaturePlacerSystem : BaseWorldSystem
     private void OnChunkLoaded(EntityUid uid, DebrisFeaturePlacerControllerComponent component,
         ref WorldChunkLoadedEvent args)
     {
+        // Triad: the worldgen records decide cell contents ahead of time and spawns them through a
+        // budgeted queue, so this burst-spawn path stands down. The unload handler below stays
+        // live either way; the queue registers its spawns in OwnedDebris for exactly that.
+        if (_cfg.GetCVar(TriadCCVars.WorldgenRecordsEnabled))
+            return;
+
         if (component.DoSpawns == false)
             return;
 
