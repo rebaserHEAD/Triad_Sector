@@ -14,8 +14,6 @@ namespace Content.Client.Shuttles.UI;
 
 public partial class ShuttleNavControl // Triad
 {
-    // Not readonly: engine convention for ProfManager injection, and RA0051 flags readonly
-    // [Dependency] fields.
     [Dependency] private ProfManager _prof = default!;
 
     private RecordContactsSystem? _recordContacts;

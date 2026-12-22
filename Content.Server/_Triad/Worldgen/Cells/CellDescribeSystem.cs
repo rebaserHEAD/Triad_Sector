@@ -49,8 +49,6 @@ public sealed partial class CellDescribeSystem : BaseWorldSystem
     [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] private TransformSystem _xformSys = default!;
 
-    // Not readonly: engine convention for ProfManager injection, and RA0051 flags readonly
-    // [Dependency] fields.
     [Dependency] private ProfManager _prof = default!;
 
     private const float UpdateInterval = 1f;

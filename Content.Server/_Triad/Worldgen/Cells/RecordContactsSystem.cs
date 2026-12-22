@@ -36,8 +36,6 @@ public sealed partial class RecordContactsSystem : EntitySystem
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private TransformSystem _xformSys = default!;
 
-    // Not readonly: engine convention for ProfManager injection, and RA0051 flags readonly
-    // [Dependency] fields.
     [Dependency] private ProfManager _prof = default!;
 
     /// <summary>Requests between opportunistic sweeps for known-sets whose console died.</summary>
