@@ -18,10 +18,12 @@ using Robust.Shared.Utility;
 namespace Content.Client._Triad.Worldgen;
 
 /// <summary>
-///     A dormant contact ready to draw: position, derived outline, derived color. The wire never
-///     carries geometry on the common path; this is what the recipe resolves into locally.
+///     A dormant contact ready to draw: pose, derived outline, derived color. The wire never
+///     carries geometry on the common path; this is what the recipe resolves into locally. The
+///     outline is in the rock's own frame: rotate each vertex by <paramref name="Rotation"/>, then
+///     offset by <paramref name="MapPosition"/>.
 /// </summary>
-public readonly record struct RecordContactView(Vector2 MapPosition, Vector2i[] Outline, Color Color);
+public readonly record struct RecordContactView(Vector2 MapPosition, Angle Rotation, Vector2i[] Outline, Color Color);
 
 public sealed partial class RecordContactsSystem : EntitySystem
 {
@@ -73,12 +75,13 @@ public sealed partial class RecordContactsSystem : EntitySystem
     private readonly Dictionary<MapId, Dictionary<int, ClientContact>> _chart = new();
 
     /// <summary>
-    ///     Derived outlines keyed by the roll identity. Version is part of the key so a
-    ///     re-versioned rock (blob-restored, later) re-derives instead of reusing the pristine
-    ///     shape. Bounded by distinct rocks seen this round; dropped wholesale on round restart
-    ///     once the chart layer lands, and a round's worth is at most a few MB.
+    ///     Derived Pristine outlines keyed by the roll identity. Version stays out of the key: a
+    ///     Pristine shape is a function of (recipe, seed) alone, in the rock's own frame, and a
+    ///     version bump from a pose snapshot changes where it is drawn, not what it is. A captured
+    ///     rock arrives on the Explicit arm, which never reads this. Bounded by distinct rocks
+    ///     seen this round; a round's worth is at most a few MB.
     /// </summary>
-    private readonly Dictionary<(string Proto, int Seed, int Version), Vector2i[]> _shapes = new();
+    private readonly Dictionary<(string Proto, int Seed), Vector2i[]> _shapes = new();
 
     private readonly Dictionary<string, Color> _colors = new();
 
@@ -107,6 +110,7 @@ public sealed partial class RecordContactsSystem : EntitySystem
         int Version,
         RecordContactArm Arm,
         Vector2 MapPosition,
+        float Rotation,
         DebrisProtoRecipe Recipe,
         int Seed,
         Vector2i[]? Outline,
@@ -235,8 +239,8 @@ public sealed partial class RecordContactsSystem : EntitySystem
                     continue;
 
                 var recipe = ev.Legend[contact.ProtoIndex];
-                mapChart[contact.Id] = new ClientContact(contact.Version, contact.Arm,
-                    contact.MapPosition, recipe, contact.Seed, contact.Outline, GetColor(recipe.ProtoId));
+                mapChart[contact.Id] = new ClientContact(contact.Version, contact.Arm, contact.MapPosition,
+                    contact.Rotation, recipe, contact.Seed, contact.Outline, GetColor(recipe.ProtoId));
                 live.Add(contact.Id);
             }
         }
@@ -291,7 +295,10 @@ public sealed partial class RecordContactsSystem : EntitySystem
             {
                 // Pristine only: the one arm whose whole payload re-derives from the recipe.
                 if (contact.Arm == RecordContactArm.Pristine)
-                    entries.Add(new ChartEntry(id, contact.Version, contact.MapPosition, contact.Seed, contact.Recipe));
+                {
+                    entries.Add(new ChartEntry(id, contact.Version, contact.MapPosition, contact.Rotation,
+                        contact.Seed, contact.Recipe));
+                }
             }
 
             if (entries.Count > 0)
@@ -338,8 +345,8 @@ public sealed partial class RecordContactsSystem : EntitySystem
                 if (mapChart.ContainsKey(entry.Id))
                     continue;
 
-                mapChart[entry.Id] = new ClientContact(entry.Version, RecordContactArm.Pristine,
-                    entry.Position, entry.Recipe, entry.Seed, null, GetColor(entry.Recipe.ProtoId));
+                mapChart[entry.Id] = new ClientContact(entry.Version, RecordContactArm.Pristine, entry.Position,
+                    entry.Rotation, entry.Recipe, entry.Seed, null, GetColor(entry.Recipe.ProtoId));
                 merged++;
             }
         }
@@ -395,7 +402,7 @@ public sealed partial class RecordContactsSystem : EntitySystem
         foreach (var id in live)
         {
             if (mapChart.TryGetValue(id, out var contact) && TryGetShape(contact, out var outline))
-                yield return new RecordContactView(contact.MapPosition, outline, contact.Color);
+                yield return new RecordContactView(contact.MapPosition, new Angle(contact.Rotation), outline, contact.Color);
         }
     }
 
@@ -422,7 +429,7 @@ public sealed partial class RecordContactsSystem : EntitySystem
                 continue;
 
             if (TryGetShape(contact, out var outline))
-                yield return new RecordContactView(contact.MapPosition, outline, contact.Color);
+                yield return new RecordContactView(contact.MapPosition, new Angle(contact.Rotation), outline, contact.Color);
         }
     }
 
@@ -450,7 +457,7 @@ public sealed partial class RecordContactsSystem : EntitySystem
         if (contact.Arm != RecordContactArm.Pristine)
             return false;
 
-        var key = (contact.Recipe.ProtoId, contact.Seed, contact.Version);
+        var key = (contact.Recipe.ProtoId, contact.Seed);
         if (_shapes.TryGetValue(key, out var cached))
         {
             outline = cached;

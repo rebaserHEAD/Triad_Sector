@@ -497,7 +497,7 @@ public sealed partial class CellDescribeSystem : BaseWorldSystem
             };
 
             FillShape(record);
-            records.Records[point] = record;
+            records.Records[record.Id] = record;
             Records[record.Id] = record;
         }
     }
@@ -613,8 +613,13 @@ public sealed partial class CellDescribeSystem : BaseWorldSystem
             if (GetTiles(record) is not { } tiles)
                 return;
 
-            if (!TileWalk.TraceSegment(start - record.Point, end - record.Point, tiles,
-                    out _, out var hitT) || hitT >= bestT)
+            // Tiles live in the grid's own frame. Rotating the segment into it leaves the walk's
+            // parameter t unchanged, so hitPoint below still reads off the world segment.
+            var toLocal = -record.Rotation;
+            var localStart = toLocal.RotateVec(start - record.Point);
+            var localEnd = toLocal.RotateVec(end - record.Point);
+
+            if (!TileWalk.TraceSegment(localStart, localEnd, tiles, out _, out var hitT) || hitT >= bestT)
                 return;
 
             bestT = hitT;

@@ -84,10 +84,10 @@ public sealed class RecordContactsDeltaEvent : EntityEventArgs
 }
 
 /// <summary>
-///     How a contact's geometry reaches the client. <see cref="RecordContactData.Version"/> ships
-///     inert so debris persistence later is a server-side feature with no protocol change: a
-///     blob-restored rock will arrive on the Explicit arm with a bumped version. Clients skip
-///     contacts carrying arm values they do not understand, so adding an arm is likewise free.
+///     How a contact's geometry reaches the client. A change to a rock's client-facing data (a
+///     capture, a pose snapshot) bumps <see cref="RecordContactData.Version"/>, which re-sends the
+///     contact. Clients skip contacts carrying arm values they do not understand, so adding an
+///     arm is free.
 /// </summary>
 [Serializable, NetSerializable]
 public enum RecordContactArm : byte
@@ -95,13 +95,13 @@ public enum RecordContactArm : byte
     /// <summary>
     ///     The client rolls the shape itself from (recipe, seed) through the shared
     ///     <see cref="BlobShapeGen"/> / <see cref="TileOutline"/> code, so the drawn silhouette is
-    ///     bit-identical to the rock that materializes. The only arm produced today.
+    ///     bit-identical to the rock that materializes.
     /// </summary>
     Pristine = 0,
 
     /// <summary>
-    ///     Outline carried verbatim in <see cref="RecordContactData.Outline"/>: the escape hatch
-    ///     for anything not seed-derivable. No current producer.
+    ///     Outline carried verbatim in <see cref="RecordContactData.Outline"/>, for anything not
+    ///     seed-derivable: a captured rock, whose outline is traced from its real tiles.
     /// </summary>
     Explicit = 1,
 }
@@ -122,12 +122,14 @@ public readonly record struct DebrisProtoRecipe(
 
 /// <summary>
 ///     One dormant rock as the radar learns of it. The wire carries the recipe, not the geometry:
-///     roughly 20 bytes per contact against ~350-850 for the traced outline it replaces. Color is
+///     roughly 24 bytes per contact against ~350-850 for the traced outline it replaces. Color is
 ///     not carried at all; the client derives it from the prototype's IFF component.
 ///     <paramref name="Outline"/> is populated only on the <see cref="RecordContactArm.Explicit"/>
-///     arm, in grid-local tile units relative to <paramref name="MapPosition"/> (tile corners are
-///     integral, and NetSerializer writes an int as a zigzag varint but a float as four fixed
-///     bytes); a null array costs a single sentinel byte on every other arm.
+///     arm, in grid-local tile units from the grid origin (tile corners are integral, and
+///     NetSerializer writes an int as a zigzag varint but a float as four fixed bytes); a null
+///     array costs a single sentinel byte on every other arm. Both arms' geometry is in the
+///     grid's own frame: <paramref name="Rotation"/> (world rotation, radians) and
+///     <paramref name="MapPosition"/> place it, rotate first, then translate.
 /// </summary>
 [Serializable, NetSerializable]
 public readonly record struct RecordContactData(
@@ -135,6 +137,7 @@ public readonly record struct RecordContactData(
     int Version,
     RecordContactArm Arm,
     Vector2 MapPosition,
+    float Rotation,
     int ProtoIndex,
     int Seed,
     Vector2i[]? Outline);

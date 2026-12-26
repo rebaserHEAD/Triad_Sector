@@ -88,6 +88,9 @@ public sealed partial class DebrisFeaturePlacerSystem : BaseWorldSystem
 
         newPlacer.OwnedDebris[_xformSys.GetWorldPosition(xform)] = uid; // Change our owner.
         component.OwningController = newChunk.Value;
+        // Triad: keep LastKey on the entry just written. The Remove above reads it, so without
+        // this every move after the first adds a key and removes none, one stale entry per move.
+        component.LastKey = _xformSys.GetWorldPosition(xform);
     }
 
     /// <summary>

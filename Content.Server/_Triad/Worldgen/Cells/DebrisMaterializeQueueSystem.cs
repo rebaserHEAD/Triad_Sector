@@ -194,9 +194,11 @@ public sealed partial class DebrisMaterializeQueueSystem : BaseWorldSystem
     /// <summary>
     ///     Records whose entity died: gameplay destruction removes the record for good, while a
     ///     GC teardown on cell unload returns it to dormant so revisiting the same space finds
-    ///     the same rock rather than a fresh roll. Same point, prototype and seed, so shape,
-    ///     interior and deposits all rebuild identically; decoration that does not read the seed,
-    ///     chiefly RoomFill, re-rolls.
+    ///     the same rock rather than a fresh roll. Same prototype and seed, so shape, interior
+    ///     and deposits all rebuild identically; decoration that does not read the seed, chiefly
+    ///     RoomFill, re-rolls. The pose is snapshotted here, the last moment the grid exists, so a
+    ///     pushed rock comes back where it was left. Velocity is not kept: every rebuild comes
+    ///     back at rest, so an unload can never bank momentum.
     /// </summary>
     private void OnDebrisTerminating(EntityUid uid, RecordedDebrisComponent component, ref EntityTerminatingEvent args)
     {
@@ -205,6 +207,14 @@ public sealed partial class DebrisMaterializeQueueSystem : BaseWorldSystem
 
         record.Entity = null;
         record.State = RecordState.Dormant;
+
+        var (pos, rot) = _xformSys.GetWorldPositionRotation(uid);
+        if (pos != record.Point || rot != record.Rotation)
+        {
+            record.Point = pos;
+            record.Rotation = rot;
+            record.Version++;
+        }
 
         // Presence of the component is not enough to say the cell is still loaded. The world
         // controller unloads with RemCompDeferred, which runs the component's shutdown immediately
@@ -219,7 +229,7 @@ public sealed partial class DebrisMaterializeQueueSystem : BaseWorldSystem
         // Still loaded, so this was destroyed in play rather than collected: it is gone,
         // and any captured blob goes with it. Destroyed rocks stay destroyed.
         if (TryComp<CellRecordsComponent>(record.Cell, out var cell))
-            cell.Records.Remove(record.Point);
+            cell.Records.Remove(record.Id);
 
         _describe.Records.Remove(record.Id);
         _capture.Drop(record.Id);
@@ -251,16 +261,10 @@ public sealed partial class DebrisMaterializeQueueSystem : BaseWorldSystem
         if (_describe.EnsureDescribed(newCell) is not { } destination)
             return;
 
-        if (!destination.Records.TryAdd(record.Point, record))
-        {
-            // Two records on the same point key cannot happen between honest describe rolls;
-            // leave the stale filing rather than orphan whoever is already there.
-            Log.Error($"Record {record.Id} could not migrate to cell {ToPrettyString(newCell)}: point key collision.");
-            return;
-        }
+        destination.Records[record.Id] = record;
 
         if (TryComp<CellRecordsComponent>(record.Cell, out var oldCell))
-            oldCell.Records.Remove(record.Point);
+            oldCell.Records.Remove(record.Id);
 
         record.Cell = newCell;
     }
@@ -471,7 +475,8 @@ public sealed partial class DebrisMaterializeQueueSystem : BaseWorldSystem
             overrides[EntityManager.ComponentFactory.GetComponentName(typeof(PredeterminedShapeComponent))] =
                 new EntityPrototype.ComponentRegistryEntry(shape);
 
-            ent = EntityManager.SpawnAttachedTo(record.Proto, new EntityCoordinates(record.Map, record.Point), overrides);
+            ent = EntityManager.SpawnAttachedTo(record.Proto, new EntityCoordinates(record.Map, record.Point),
+                overrides, record.Rotation);
         }
 
         record.Entity = ent;

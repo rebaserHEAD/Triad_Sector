@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-using System.Numerics;
-
 namespace Content.Server._Triad.Worldgen.Cells;
 
 /// <summary>
@@ -15,5 +13,9 @@ namespace Content.Server._Triad.Worldgen.Cells;
 [Access(typeof(CellDescribeSystem), typeof(DebrisMaterializeQueueSystem), typeof(DebrisCaptureSystem))]
 public sealed partial class CellRecordsComponent : Component
 {
-    public readonly Dictionary<Vector2, DebrisRecord> Records = new();
+    /// <summary>
+    ///     Keyed by <see cref="DebrisRecord.Id"/>, never by position: a record's
+    ///     <see cref="DebrisRecord.Point"/> moves when its rock is pushed.
+    /// </summary>
+    public readonly Dictionary<int, DebrisRecord> Records = new();
 }

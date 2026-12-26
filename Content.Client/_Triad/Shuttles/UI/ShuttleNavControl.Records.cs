@@ -72,10 +72,15 @@ public partial class ShuttleNavControl // Triad
             if (!cullBounds.Contains(viewPos))
                 continue;
 
+            // The outline is in the rock's own frame: rotate, translate, then project.
+            var rockToView = Matrix3x2.CreateRotation((float) contact.Rotation.Theta)
+                             * Matrix3x2.CreateTranslation(contact.MapPosition)
+                             * worldToView;
+
             _hullVertsBuffer.Clear();
             foreach (var outlineVert in contact.Outline)
             {
-                _hullVertsBuffer.Add(Vector2.Transform(contact.MapPosition + outlineVert, worldToView));
+                _hullVertsBuffer.Add(Vector2.Transform(outlineVert, rockToView));
             }
 
             _hullVertsBuffer.Add(_hullVertsBuffer[0]);

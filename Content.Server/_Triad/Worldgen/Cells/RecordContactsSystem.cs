@@ -191,11 +191,12 @@ public sealed partial class RecordContactsSystem : EntitySystem
                 _tempLegendIndexCache[record.Proto] = protoIndex;
             }
 
+            var rotation = (float) record.Rotation.Theta;
             adds.Add(record.Captured
                 ? new RecordContactData(record.Id, record.Version, RecordContactArm.Explicit,
-                    record.Point, protoIndex, record.Seed, record.CapturedOutline)
+                    record.Point, rotation, protoIndex, record.Seed, record.CapturedOutline)
                 : new RecordContactData(record.Id, record.Version, RecordContactArm.Pristine,
-                    record.Point, protoIndex, record.Seed, null));
+                    record.Point, rotation, protoIndex, record.Seed, null));
         }
 
         foreach (var id in knownIds.Keys)

@@ -30,12 +30,12 @@ public sealed class ChartFileTest
         {
             (new MapId(3), new[]
             {
-                new ChartEntry(1, 0, new Vector2(-1523.25f, 88.0625f), -123456789, RecipeA),
-                new ChartEntry(901, 2, new Vector2(0.1f, -0.1f), 42, RecipeB),
+                new ChartEntry(1, 0, new Vector2(-1523.25f, 88.0625f), 0f, -123456789, RecipeA),
+                new ChartEntry(901, 2, new Vector2(0.1f, -0.1f), 1.5707964f, 42, RecipeB),
             }),
             (new MapId(7), new[]
             {
-                new ChartEntry(17, 0, new Vector2(2048f, 2048f), int.MinValue, RecipeA),
+                new ChartEntry(17, 0, new Vector2(2048f, 2048f), -2.2500002f, int.MinValue, RecipeA),
             }),
         };
     }
@@ -74,6 +74,9 @@ public sealed class ChartFileTest
             Assert.That(ChartFile.TryDeserialize("not a chart\nround 1\n", 1, out _), Is.False);
             Assert.That(ChartFile.TryDeserialize("triadchart 999\nround 1\n", 1, out _), Is.False,
                 "an unknown format version parsed; forward compatibility means discard, not guess");
+            Assert.That(ChartFile.TryDeserialize(
+                    "triadchart 1\nround 1\nmap 3\nc 1 0 10 20 42 6 14 0.5 1 TriadRockSmall\n", 1, out _), Is.False,
+                "a format 1 file parsed; it carries no rotation, and a rotated rock would chart unrotated");
         });
 
         // One mangled contact line in an otherwise good file costs that line only.

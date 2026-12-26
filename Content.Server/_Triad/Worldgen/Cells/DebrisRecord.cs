@@ -41,8 +41,20 @@ public sealed class DebrisRecord
 
     public EntityUid Map;
 
-    /// <summary>Spawn position in map coordinates.</summary>
+    /// <summary>
+    ///     Map position of the rock's grid origin: the describe roll's point until the rock first
+    ///     leaves play, then wherever its grid was when it last did
+    ///     (<see cref="DebrisMaterializeQueueSystem"/> snapshots it at teardown). Stale while
+    ///     <see cref="RecordState.Materialized"/>; the grid itself is the truth then.
+    /// </summary>
     public Vector2 Point;
+
+    /// <summary>
+    ///     World rotation of the rock's grid, snapshotted with <see cref="Point"/>. Every
+    ///     tile-space projection (rolled tiles, captured tiles, outlines) lives in the grid's own
+    ///     frame, so this is what turns them into world space.
+    /// </summary>
+    public Angle Rotation;
 
     /// <summary>Debris entity prototype id.</summary>
     public string Proto = string.Empty;
@@ -79,8 +91,9 @@ public sealed class DebrisRecord
 
     /// <summary>
     ///     The as-captured silhouette for the contact channel's Explicit arm, traced from the
-    ///     grid's real tiles at capture time in the dormant frame (axis-aligned tile units around
-    ///     <see cref="Point"/>). Null on a captured record means the trace failed, and the rock
+    ///     grid's real tiles at capture time in the grid's own frame (tile units from its origin,
+    ///     placed in the world by <see cref="Point"/> and <see cref="Rotation"/>). Null on a
+    ///     captured record means the trace failed, and the rock
     ///     then neither paints nor blocks in data space: the two must agree, or the block is an
     ///     invisible wall.
     /// </summary>

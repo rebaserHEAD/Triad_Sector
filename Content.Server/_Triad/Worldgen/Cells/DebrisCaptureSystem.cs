@@ -19,6 +19,7 @@ using Robust.Shared.EntitySerialization;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Physics.Systems;
 using Robust.Shared.Serialization;
 using Robust.Shared.Timing;
 using YamlDotNet.Core;
@@ -56,6 +57,7 @@ public sealed partial class DebrisCaptureSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private MapLoaderSystem _mapLoader = default!;
     [Dependency] private SharedMapSystem _map = default!;
+    [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] private SharedTransformSystem _xformSys = default!;
 
     /// <summary>
@@ -469,11 +471,10 @@ public sealed partial class DebrisCaptureSystem : EntitySystem
         _totalBytes += data.Length;
 
         // The dormant projection: contact outline, data-space collision tiles and coarse bound
-        // all re-derive from the grid's real tiles, rasterized into the dormant frame
-        // (axis-aligned tile units around record.Point). For the usual unrotated, undrifted
-        // rock this is exact; a drifted or spun one rasterizes to an honest approximation, and
-        // the blob itself restores the true pose regardless.
-        var tiles = RasterizeTiles(ent, grid, record.Point);
+        // all re-derive from the grid's real tiles, in the grid's own frame. The record's pose
+        // (snapshotted at teardown) places that frame in the world, so a drifted or spun rock
+        // projects exactly.
+        var tiles = LocalTiles(ent, grid);
         var outline = TraceOutline(tiles);
         _describe.ApplyCapture(record, tiles, outline);
 
@@ -540,17 +541,18 @@ public sealed partial class DebrisCaptureSystem : EntitySystem
         }
     }
 
-    private HashSet<Vector2i> RasterizeTiles(EntityUid ent, MapGridComponent grid, Vector2 point)
+    /// <summary>
+    ///     The grid's tiles as indices in its own frame, the same frame the seed roll lays them
+    ///     out in, which holds even after a split re-centres the grid: pose and indices move
+    ///     together. Index equals metres because every grid here has a tile size of one.
+    /// </summary>
+    private HashSet<Vector2i> LocalTiles(EntityUid ent, MapGridComponent grid)
     {
         var tiles = new HashSet<Vector2i>();
-        var matrix = _xformSys.GetWorldMatrix(ent);
 
         foreach (var tile in _map.GetAllTiles(ent, grid))
         {
-            var localCenter = (new Vector2(tile.GridIndices.X, tile.GridIndices.Y)
-                               + new Vector2(0.5f, 0.5f)) * grid.TileSize;
-            var world = Vector2.Transform(localCenter, matrix);
-            tiles.Add((world - point).Floored());
+            tiles.Add(tile.GridIndices);
         }
 
         return tiles;
@@ -573,11 +575,13 @@ public sealed partial class DebrisCaptureSystem : EntitySystem
     // ---- Restore at materialize ------------------------------------------------------------
 
     /// <summary>
-    ///     Loads a captured blob back onto the map. The yaml carries the grid's captured pose,
-    ///     so no offset is applied: the rock returns exactly where it was when the cell let go
-    ///     of it. Entities restore already map-initialized (the serializer stamps them, the
-    ///     deserializer honours the stamp), which is the whole anti-dupe property: no fill, no
-    ///     spawner and no loot table runs a second time.
+    ///     Loads a captured blob back onto the map, then puts it at the record's pose and at
+    ///     rest. The blob is content only: its own pose is from capture time, and the grid can
+    ///     drift on during the GC hold before teardown snapshots the record, so the record wins.
+    ///     Zeroing velocity keeps a blob from carrying momentum through an unload. Entities
+    ///     restore already map-initialized (the serializer stamps them, the deserializer honours
+    ///     the stamp), which is the whole anti-dupe property: no fill, no spawner and no loot
+    ///     table runs a second time.
     /// </summary>
     public bool TryRestore(DebrisRecord record, MapId mapId, out EntityUid restored)
     {
@@ -603,6 +607,9 @@ public sealed partial class DebrisCaptureSystem : EntitySystem
             }
 
             restored = grid.Value.Owner;
+            _xformSys.SetWorldPositionRotation(restored, record.Point, record.Rotation);
+            _physics.SetLinearVelocity(restored, Vector2.Zero, wakeBody: false);
+            _physics.SetAngularVelocity(restored, 0f);
             return true;
         }
         catch (Exception e)

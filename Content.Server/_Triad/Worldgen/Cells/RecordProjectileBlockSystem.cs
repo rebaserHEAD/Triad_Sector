@@ -22,8 +22,7 @@ namespace Content.Server._Triad.Worldgen.Cells;
 ///     Opt-in by <see cref="ShipWeaponProjectileComponent"/>, which every Mono ship-artillery
 ///     round already carries: small-arms fire never crosses kilometres of belt, and the marker
 ///     costs the query loop nothing for entities that lack it. Hitscan ship lasers resolve in
-///     one frame with no entity to sweep and are a separate, currently unhandled integration
-///     point.
+///     one frame with no entity to sweep; <see cref="RecordHitscanBlockSystem"/> stops those.
 /// </summary>
 public sealed partial class RecordProjectileBlockSystem : EntitySystem
 {
