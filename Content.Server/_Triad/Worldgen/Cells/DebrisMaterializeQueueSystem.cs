@@ -72,6 +72,7 @@ public sealed partial class DebrisMaterializeQueueSystem : BaseWorldSystem
         Subs.CVar(_cfg, TriadCCVars.WorldgenMaterializePanicRange, v => _panicRange = v, true);
 
         SubscribeLocalEvent<CellRecordsComponent, WorldChunkLoadedEvent>(OnCellLoaded);
+        SubscribeLocalEvent<CellRecordsComponent, CellDescribedEvent>(OnCellDescribed);
         SubscribeLocalEvent<WorldChunkComponent, WorldChunkLoadedEvent>(OnChunkLoaded);
         SubscribeLocalEvent<RecordedDebrisComponent, EntityTerminatingEvent>(OnDebrisTerminating);
 
@@ -111,20 +112,40 @@ public sealed partial class DebrisMaterializeQueueSystem : BaseWorldSystem
     /// <summary>
     ///     A cell can load before the describe sweep reaches it: a small loader outruns its own
     ///     records radius, or a projectile loads a chunk kilometres off any ship. Describe on the
-    ///     spot so records stay the only thing that decides what a cell contains.
+    ///     spot so records stay the only thing that decides what a cell contains. The describe
+    ///     enqueues through <see cref="OnCellDescribed"/>, whether it runs here or, when the
+    ///     per-tick budget refuses it, on a later sweep.
     /// </summary>
     private void OnChunkLoaded(EntityUid uid, WorldChunkComponent component, ref WorldChunkLoadedEvent args)
     {
         if (!_enabled || HasComp<CellRecordsComponent>(uid))
             return;
 
-        if (_describe.EnsureDescribed(uid) is { } records)
-            EnqueueCell(records);
+        _describe.EnsureDescribed(uid);
     }
 
     private void OnCellLoaded(EntityUid uid, CellRecordsComponent component, ref WorldChunkLoadedEvent args)
     {
         if (!_enabled)
+            return;
+
+        EnqueueCell(component);
+    }
+
+    /// <summary>
+    ///     A cell described while it is already loaded never sees a load event after its records
+    ///     exist, so its records enqueue here. That is the sweep reaching a cell whose load-time
+    ///     describe the budget refused, and a drifting rock describing the cell it drifted into.
+    ///     A cell described before it loads is left to <see cref="OnCellLoaded"/>.
+    /// </summary>
+    private void OnCellDescribed(EntityUid uid, CellRecordsComponent component, ref CellDescribedEvent args)
+    {
+        if (!_enabled)
+            return;
+
+        // Running rather than presence, for the same RemCompDeferred window OnDebrisTerminating
+        // closes: an unloading cell keeps the component visible until the end-of-tick cull.
+        if (!TryComp<LoadedChunkComponent>(uid, out var loaded) || !loaded.Running || Terminating(uid))
             return;
 
         EnqueueCell(component);

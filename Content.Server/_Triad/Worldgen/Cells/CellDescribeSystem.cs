@@ -386,8 +386,9 @@ public sealed partial class CellDescribeSystem : BaseWorldSystem
     ///     entered load range together: a fast ship, several loaders, or players spread across a
     ///     sector can stack whole describes into one tick, which is the exact hitch the budget
     ///     exists to prevent. Returning null past the budget is not a failure: the cell keeps no
-    ///     <see cref="CellRecordsComponent"/>, so the next sweep collects it like any other
-    ///     undescribed cell, a second at most later.
+    ///     <see cref="CellRecordsComponent"/>, so a later sweep collects it like any other
+    ///     undescribed cell. That describe raises <see cref="CellDescribedEvent"/>, which is how a
+    ///     cell that is already loaded by then still gets its records materialized.
     ///
     ///     The pool is shared with <see cref="DrainPending"/>: demand describes and the sweep's
     ///     per-tick slice draw down the same describe_budget_ms, so the cap on describe work in
@@ -421,10 +422,9 @@ public sealed partial class CellDescribeSystem : BaseWorldSystem
     }
 
     /// <summary>
-    ///     Rolls a cell's contents. This mirrors <see cref="DebrisFeaturePlacerSystem.OnChunkLoaded"/>
-    ///     point-for-point, minus the spawn: same density channel, same Poisson sampling, same
-    ///     clip/cancel rolls, same carver and selector events, so gating the placer changes what
-    ///     builds entities without changing what the belt contains.
+    ///     Rolls a cell's contents, then raises <see cref="CellDescribedEvent"/> on it. Every describe
+    ///     path funnels through here, so that event is the one place a consumer learns a cell gained
+    ///     records, whether or not the cell is loaded yet.
     /// </summary>
     private CellRecordsComponent? Describe(EntityUid cell)
     {
@@ -436,15 +436,31 @@ public sealed partial class CellDescribeSystem : BaseWorldSystem
             return null;
 
         var records = AddComp<CellRecordsComponent>(cell);
+        RollRecords(cell, chunk, map, mapComp.MapId, records);
 
+        var ev = new CellDescribedEvent();
+        RaiseLocalEvent(cell, ref ev);
+
+        return records;
+    }
+
+    /// <summary>
+    ///     This mirrors <see cref="DebrisFeaturePlacerSystem.OnChunkLoaded"/> point-for-point, minus
+    ///     the spawn: same density channel, same Poisson sampling, same clip/cancel rolls, same carver
+    ///     and selector events, so gating the placer changes what builds entities without changing
+    ///     what the belt contains.
+    /// </summary>
+    private void RollRecords(EntityUid cell, WorldChunkComponent chunk, EntityUid map, MapId mapId,
+        CellRecordsComponent records)
+    {
         // No placer on this chunk means the biome puts no debris here: described and empty.
         if (!TryComp<DebrisFeaturePlacerControllerComponent>(cell, out var placer))
-            return records;
+            return;
 
         var densityChannel = placer.DensityNoiseChannel;
         var density = _noiseIndex.Evaluate(cell, densityChannel, chunk.Coordinates + new Vector2(0.5f, 0.5f));
         if (density == 0)
-            return records;
+            return;
 
         var points = GeneratePointsInCell(density, chunk.Coordinates);
         var safetyBounds = Box2.UnitCentered.Enlarged(placer.SafetyZoneRadius);
@@ -455,7 +471,7 @@ public sealed partial class CellDescribeSystem : BaseWorldSystem
             if (pointDensity == 0 && placer.DensityClip || _random.Prob(placer.RandomCancellationChance))
                 continue;
 
-            if (HasCollisions(mapComp.MapId, safetyBounds.Translated(point)))
+            if (HasCollisions(mapId, safetyBounds.Translated(point)))
                 continue;
 
             var coords = new EntityCoordinates(map, point);
@@ -484,8 +500,6 @@ public sealed partial class CellDescribeSystem : BaseWorldSystem
             records.Records[point] = record;
             Records[record.Id] = record;
         }
-
-        return records;
     }
 
     /// <summary>
@@ -805,3 +819,12 @@ public sealed partial class CellDescribeSystem : BaseWorldSystem
                 MathF.Max((aabb.TopLeft - local).Length(), (aabb.BottomRight - local).Length())));
     }
 }
+
+/// <summary>
+///     Raised directed on a cell once <see cref="CellDescribeSystem"/> has rolled its records, from
+///     every describe path: the sweep's drain, a chunk load, and a drifting rock filing into the cell
+///     it drifted to. The cell may already be loaded when this fires, in which case no
+///     <see cref="WorldChunkLoadedEvent"/> follows for it.
+/// </summary>
+[ByRefEvent]
+public readonly record struct CellDescribedEvent;

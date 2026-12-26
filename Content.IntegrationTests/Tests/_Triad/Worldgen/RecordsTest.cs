@@ -443,6 +443,138 @@ public sealed class RecordsTest
     }
 
     /// <summary>
+    ///     A cell whose load-time describe the budget refused still materializes once the sweep
+    ///     describes it. The cell is already loaded by then, so no load event follows its records,
+    ///     and the describe itself is the only thing left to enqueue them. If that link breaks, radar
+    ///     paints those rocks and data space stops shots on them with no grid behind them, and a
+    ///     ship flies straight through.
+    ///
+    ///     The burst is staged the way the world controller loads, the loader's whole footprint in
+    ///     one tick, with the describe pool at zero so the refusals do not hang on runner speed. The
+    ///     sweep then works at the shipping describe budget. The materialize budget stays generous:
+    ///     its pacing is not under test, and the shipping rate would only lengthen the wait.
+    /// </summary>
+    [Test]
+    public async Task CellDescribedAfterItLoadedStillMaterializes()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        await server.WaitIdleAsync();
+
+        var entManager = server.ResolveDependency<IEntityManager>();
+        var protoManager = server.ResolveDependency<IPrototypeManager>();
+        var serManager = server.ResolveDependency<ISerializationManager>();
+        var cfg = server.ResolveDependency<IConfigurationManager>();
+        var mapSystem = entManager.System<SharedMapSystem>();
+        var controller = entManager.System<WorldControllerSystem>();
+
+        EntityUid mapUid = default;
+        var refused = new HashSet<EntityUid>();
+        var burstSize = 0;
+
+        await server.WaitPost(() =>
+        {
+            cfg.SetCVar(TriadCCVars.WorldgenRecordsEnabled, true);
+            cfg.SetCVar(TriadCCVars.WorldgenDescribeRange, 1024f);
+            cfg.SetCVar(TriadCCVars.WorldgenMaterializeBudgetMs, 500f);
+
+            // The pool is checked before a describe rather than after, so a zero budget lets the
+            // tick's first describe through and refuses every one after it.
+            cfg.SetCVar(TriadCCVars.WorldgenDescribeBudgetMs, 0f);
+
+            mapUid = mapSystem.CreateMap(out var mapId);
+            protoManager.Index<WorldgenConfigPrototype>(WorldgenConfig).Apply(mapUid, serManager, entManager);
+
+            // Keeps the burst wanted once the controller's own pass runs, and is the source the
+            // sweep describes around.
+            var loader = entManager.SpawnEntity(FarLoader, new MapCoordinates(Vector2.Zero, mapId));
+            var loaderRadius = entManager.GetComponent<WorldLoaderComponent>(loader).Radius;
+
+            // The controller's load pass for this loader (WorldControllerSystem.TryAddChunkLoader):
+            // the same footprint, every chunk loaded in one tick.
+            var radius = (int) MathF.Ceiling(loaderRadius / (float) WorldGen.ChunkSize) + 1;
+            var chunks = new GridPointsNearEnumerator(Vector2i.Zero, radius);
+            while (chunks.MoveNext(out var coords))
+            {
+                if (controller.GetOrCreateChunk(coords.Value, mapUid) is not { } cell)
+                    continue;
+
+                entManager.EnsureComponent<LoadedChunkComponent>(cell);
+                burstSize++;
+
+                if (!entManager.HasComponent<CellRecordsComponent>(cell))
+                    refused.Add(cell);
+            }
+
+            cfg.SetCVar(TriadCCVars.WorldgenDescribeBudgetMs, TriadCCVars.WorldgenDescribeBudgetMs.DefaultValue);
+        });
+
+        Assert.That(refused, Is.Not.Empty,
+            $"all {burstSize} chunks of the burst described at load, so nothing reached the late-describe path");
+
+        // Wait on the outcome rather than a tick count: the sweep runs at 1 Hz, its drain is capped
+        // per tick, and a pooled server under a loaded run gives a fixed count no predictable
+        // amount of either.
+        var map = mapUid;
+        var settled = false;
+        for (var ticks = 0; ticks < 1800 && !settled; ticks += 10)
+        {
+            await server.WaitRunTicks(10);
+            await server.WaitPost(() =>
+                settled = StrandedInLoadedCells(entManager, map, out var undescribed).Count == 0 && undescribed == 0);
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            var stranded = StrandedInLoadedCells(entManager, map, out var undescribed);
+            var neverQueued = stranded.Count(r => !r.Queued);
+            var inRefused = RecordsOnMap(entManager, map).Count(r => refused.Contains(r.Cell));
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(inRefused, Is.GreaterThan(0),
+                    $"the {refused.Count} refused cells rolled no debris, so there was nothing to strand");
+                Assert.That(undescribed, Is.Zero, $"{undescribed} loaded cells were never described");
+                Assert.That(stranded, Is.Empty,
+                    $"{stranded.Count} rocks in loaded cells are still dormant ({neverQueued} never queued): "
+                    + "radar paints them and data space stops shots on them, but no grid exists, so a ship flies through");
+            });
+        });
+
+        await server.WaitPost(() => entManager.DeleteEntity(map));
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    ///     Every dormant, non-ghost record in a loaded cell on the map: rocks the radar paints whose
+    ///     grid has not been built. <paramref name="undescribed"/> counts loaded cells on the map that
+    ///     carry no records at all.
+    /// </summary>
+    private static List<DebrisRecord> StrandedInLoadedCells(IEntityManager entManager, EntityUid map,
+        out int undescribed)
+    {
+        undescribed = 0;
+        var stranded = new List<DebrisRecord>();
+        var query = entManager.EntityQueryEnumerator<LoadedChunkComponent, WorldChunkComponent>();
+
+        while (query.MoveNext(out var uid, out _, out var chunk))
+        {
+            if (chunk.Map != map)
+                continue;
+
+            if (!entManager.TryGetComponent<CellRecordsComponent>(uid, out var records))
+            {
+                undescribed++;
+                continue;
+            }
+
+            stranded.AddRange(records.Records.Values.Where(r => r is { State: RecordState.Dormant, GaveUp: false }));
+        }
+
+        return stranded;
+    }
+
+    /// <summary>
     ///     The kill switch has to be a rollback, not a pause. Records that outlive the switch are
     ///     records that re-materialize the moment it comes back on, alongside whatever the stock
     ///     burst-spawn placer built in the meantime: not on top of it, since the spawn-site
