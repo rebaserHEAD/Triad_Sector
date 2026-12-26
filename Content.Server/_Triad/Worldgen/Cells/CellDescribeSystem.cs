@@ -348,6 +348,7 @@ public sealed partial class CellDescribeSystem : BaseWorldSystem
         var budget = TimeSpan.FromMilliseconds(_describeBudgetMs);
         var sliceStart = _timing.RealTime;
         var described = 0;
+        var controllerQuery = GetEntityQuery<WorldControllerComponent>();
 
         while (_pendingHead < _pending.Count)
         {
@@ -355,12 +356,18 @@ public sealed partial class CellDescribeSystem : BaseWorldSystem
                 break;
 
             var (_, coords, map) = _pending[_pendingHead++];
+
+            // The list outlives the map it was collected on until the next collect: a map deleted
+            // in between (a round restart deletes them all) has no controller to resolve.
+            if (!controllerQuery.TryComp(map, out var controller))
+                continue;
+
             var start = _timing.RealTime;
 
             // CollectPending already dropped described cells, but this list can be most of a second
             // old: EnsureDescribed or an earlier slice may have got here first. GetOrCreateChunk can
             // also mint the chunk entity for a coord that had none at collection time.
-            var cell = GetOrCreateChunk(coords, map);
+            var cell = GetOrCreateChunk(coords, map, controller);
             if (cell is not null && !HasComp<CellRecordsComponent>(cell.Value))
             {
                 Describe(cell.Value);

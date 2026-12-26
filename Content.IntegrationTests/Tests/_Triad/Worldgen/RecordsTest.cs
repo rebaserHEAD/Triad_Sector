@@ -546,6 +546,52 @@ public sealed class RecordsTest
     }
 
     /// <summary>
+    ///     Deleting a map while its sweep still has cells pending is silent. The pending list lives
+    ///     until the next 1 Hz collect, so the drain meets the dead map's coords on the ticks
+    ///     between. The shipping describe budget and range keep the list long: roughly 1900 cells
+    ///     at 3072 m, drained a budget slice a tick. The pair's return fails on any error logged in
+    ///     those ticks.
+    /// </summary>
+    [Test]
+    public async Task DeletedMapWithPendingCellsDrainsSilently()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        await server.WaitIdleAsync();
+
+        var entManager = server.ResolveDependency<IEntityManager>();
+        var protoManager = server.ResolveDependency<IPrototypeManager>();
+        var serManager = server.ResolveDependency<ISerializationManager>();
+        var cfg = server.ResolveDependency<IConfigurationManager>();
+        var mapSystem = entManager.System<SharedMapSystem>();
+
+        EntityUid mapUid = default;
+
+        await server.WaitPost(() =>
+        {
+            cfg.SetCVar(TriadCCVars.WorldgenRecordsEnabled, true);
+            cfg.SetCVar(TriadCCVars.WorldgenDescribeRange, 3072f);
+            cfg.SetCVar(TriadCCVars.WorldgenDescribeBudgetMs, TriadCCVars.WorldgenDescribeBudgetMs.DefaultValue);
+
+            mapUid = mapSystem.CreateMap(out var mapId);
+            protoManager.Index<WorldgenConfigPrototype>(WorldgenConfig).Apply(mapUid, serManager, entManager);
+            entManager.SpawnEntity(FarLoader, new MapCoordinates(Vector2.Zero, mapId));
+        });
+
+        // Chunk loads describe the loader's own cells, so only the sweep's drain writes records into
+        // a cell outside it. One there proves the list is live, and nearest-first, the ring out to
+        // 3072 m is still pending when the map goes.
+        var map = mapUid;
+        await PoolManager.WaitUntil(server, () => RecordsOnMap(entManager, map)
+            .Any(r => !entManager.HasComponent<LoadedChunkComponent>(r.Cell)), maxTicks: 900);
+
+        await server.WaitPost(() => entManager.DeleteEntity(map));
+        await server.WaitRunTicks(5);
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
     ///     Every dormant, non-ghost record in a loaded cell on the map: rocks the radar paints whose
     ///     grid has not been built. <paramref name="undescribed"/> counts loaded cells on the map that
     ///     carry no records at all.
