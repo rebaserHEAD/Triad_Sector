@@ -7,9 +7,7 @@ namespace Content.Shared._Triad.ContrabandPermit;
 public sealed partial class ContrabandPermitItemComponent : Component
 {
     /// <summary>
-    /// The name of the permit owner: the character the permit was issued to. Saved, and with
-    /// <see cref="PermitOwnerAccount"/> it is how a permit recognises its holder after a store, a
-    /// restart or a ship file, since the uid fields below are not.
+    /// The name of the permit owner. Used for networking the name for prediction purposes.
     /// </summary>
     [DataField, AutoNetworkedField]
     public string PermitOwnerName = string.Empty;
@@ -28,7 +26,7 @@ public sealed partial class ContrabandPermitItemComponent : Component
 
     /// <summary>
     /// The UID of the permit owner. Session-local, re-stamped when a ship is retrieved or imported
-    /// for the character the permit was issued to; never serialized.
+    /// for the character the permit was issued to.
     /// </summary>
     [AutoNetworkedField, ViewVariables]
     public EntityUid? PermitOwner;
