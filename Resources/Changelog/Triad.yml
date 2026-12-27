@@ -7255,3 +7255,30 @@ Entries:
   id: 2824
   time: '2026-12-27T14:37:44.0000000+00:00'
   url: https://github.com/Triad-Sector-org/Triad_Sector/pull/1001
+- author: Eillyrea
+  changes:
+    - type: Add
+      message: >-
+        MAPPING [Citadel Auric] Additional Docking Arm, Master Control for
+        Turrets in Armoury, Plasteel Chef Vend, Maps the three remaining statues
+        with their associated lore.
+    - type: Add
+      message: Added TDF and LT. locked Blast Doors
+    - type: Add
+      message: Added the remaining TDF statues to Citadel Auric
+    - type: Tweak
+      message: >-
+        MAPPING [Citadel Auric] Patrol Team Leaders can now access armoury tier
+        1.  Firearms are now more TDF focused.  
+    - type: Fix
+      message: >-
+        MAPPING [Citadel Auric] Prisoners no longer get Darwin Awards from
+        standing next to brig windows. Overclocked Bluespace Reactor generates
+        the correct power.  Access to Blast Doors and Buttons around Auric. 
+        Replaced flatpacker with circuit imprinter.  Camera monitor outside CE
+        room now fixed, no longer watching TV.
+    - type: Fix
+      message: Locked buttons now work as intended
+  id: 2825
+  time: '2026-12-27T14:43:56.0000000+00:00'
+  url: https://github.com/Triad-Sector-org/Triad_Sector/pull/1000
