@@ -7292,3 +7292,10 @@ Entries:
   id: 2826
   time: '2026-12-27T15:00:50.0000000+00:00'
   url: https://github.com/Triad-Sector-org/Triad_Sector/pull/1002
+- author: asterisksoda
+  changes:
+    - type: Fix
+      message: Emotes now only start with "the" when identity is blocked.
+  id: 2827
+  time: '2026-12-27T15:12:25.0000000+00:00'
+  url: https://github.com/Triad-Sector-org/Triad_Sector/pull/1003
