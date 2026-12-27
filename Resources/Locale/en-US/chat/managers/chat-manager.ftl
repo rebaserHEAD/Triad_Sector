@@ -35,8 +35,9 @@ chat-manager-entity-whisper-unknown-wrap-message = [font size=11][italic][Bubble
 # chat-manager-language-prefix = ({ $language }){" "} - Removed so it doesn't show up, not wanted, but part of the language system.
 
 # THE() is not used here because the entity and its name can technically be disconnected if a nameOverride is passed...
+# Triad - capitalize "The" at the start of an emote
 chat-manager-entity-me-wrap-message = [italic]{ PROPER($entity) ->
-    *[false] the {$entityName} {$message}[/italic]
+    *[false] The {$entityName} {$message}[/italic]
      [true] {$entityName} {$message}[/italic]
     }
 
