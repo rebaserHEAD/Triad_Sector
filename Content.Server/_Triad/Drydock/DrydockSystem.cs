@@ -1151,7 +1151,6 @@ public sealed partial class DrydockSystem : EntitySystem
 
         await StoreSweep(ctx, slice, DrydockPhase.Purge, mobs, uid =>
         {
-            // A container purged earlier in the list takes its contents with it.
             if (TerminatingOrDeleted(uid))
                 return;
 
