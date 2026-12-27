@@ -65,6 +65,7 @@ using Content.Shared.Fluids.Components;
 using Content.Shared.Mind.Components;
 using Content.Shared.Stacks;
 using Content.Shared.Tag;
+using Robust.Shared.Containers;
 using Robust.Shared.Physics;
 
 namespace Content.Server._Triad.Drydock;
@@ -326,6 +327,7 @@ public sealed partial class DrydockSystem : EntitySystem
 
             MarkPhase(DrydockPhase.Freeze);
 
+            await PurgeMobsSliced(ctx, slice);
             await PurgeAnomaliesSliced(ctx, slice);
             await PurgeSavingContrabandSliced(ctx, slice);
 
@@ -1120,6 +1122,43 @@ public sealed partial class DrydockSystem : EntitySystem
             _shipyard.ConsolePopup(ownerUid, Loc.GetString("shipyard-console-store-preserved-moved", ("count", moved)));
     }
 
+    /// <summary>Attempts to remove all mobs from containers off the ship before it saves. Then, it deletes the mobs.</summary>
+    private async Task PurgeMobsSliced(DrydockStoreContext ctx, IDrydockSlice slice)
+    {
+        var mobs = new List<EntityUid>();
+
+        var removedFromContainerCount = 0;
+        foreach (var uid in _fidelity.GridTreeList(ctx.GridUid))
+        {
+            // Check for mind container or consent to see if it is something that has potential to be a mob
+            if (!HasComp<ConsentComponent>(uid) && !HasComp<MindContainerComponent>(uid))
+                continue;
+
+            var xform = Transform(uid);
+
+            // Try to empty the mob out of the container first to prevent transform errors
+            if (TryComp<ContainerManagerComponent>(xform.ParentUid, out var manager)
+                && _containers.RemoveEntity(xform.ParentUid, uid, manager, force: true))
+            {
+                removedFromContainerCount++;
+            }
+
+            mobs.Add(uid);
+        }
+
+        if (removedFromContainerCount > 0)
+            Log.Info($"Drydock: {ctx.ShipId} store removed {removedFromContainerCount} mob entities from a container.");
+
+        await StoreSweep(ctx, slice, DrydockPhase.Purge, mobs, uid =>
+        {
+            // A container purged earlier in the list takes its contents with it.
+            if (TerminatingOrDeleted(uid))
+                return;
+
+            Del(uid);
+        });
+    }
+
     /// <summary>Deletes contraband aboard, contents included, unless it has a valid permit.</summary>
     private async Task PurgeSavingContrabandSliced(DrydockStoreContext ctx, IDrydockSlice slice)
     {
@@ -1148,10 +1187,6 @@ public sealed partial class DrydockSystem : EntitySystem
             {
                 doomed.Add(uid);
             }
-
-            // Never save any entities with a mind
-            if (HasComp<ConsentComponent>(uid) || HasComp<MindContainerComponent>(uid))
-                doomed.Add(uid);
         }
 
         var count = 0;
