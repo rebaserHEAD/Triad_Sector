@@ -205,11 +205,6 @@ public sealed partial class ContrabandPermitSystem : SharedContrabandPermitSyste
     /// <para>The owner uid and mind are session-local and never saved, so every permit reaching
     /// here from a document names its holder only by <see cref="ContrabandPermitItemComponent.PermitOwnerName"/>
     /// and, for one issued since it existed, <see cref="ContrabandPermitItemComponent.PermitOwnerAccount"/>.
-    /// A user with no mind is no character at all and claims nothing.</para>
-    ///
-    /// <para>Walked by query rather than by a lookup over the grid's bounds, so permitted items
-    /// inside containers are judged as well: one left unstamped would keep no mind and be purged
-    /// from its own holder's ship on the next store.</para>
     /// </summary>
     public void InitializePermitItemsOnGrid(EntityUid gridUid, EntityUid user)
     {
