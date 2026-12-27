@@ -13,10 +13,7 @@ public sealed partial class ContrabandPermitItemComponent : Component
     public string PermitOwnerName = string.Empty;
 
     /// <summary>
-    /// The account of the player the permit was issued to: the half of the holder's identity a
-    /// character name cannot give, since two players can name a character the same. Saved and
-    /// deliberately not networked, because no client needs another player's account id. Null on
-    /// every permit issued before it existed, and those are recognised by name alone.
+    /// The user ID of the account the permit was issued to. Ensures that players cannot save anything but their own permits.
     /// </summary>
     [DataField]
     public NetUserId? PermitOwnerAccount;
