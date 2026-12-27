@@ -7299,3 +7299,14 @@ Entries:
   id: 2827
   time: '2026-12-27T15:12:25.0000000+00:00'
   url: https://github.com/Triad-Sector-org/Triad_Sector/pull/1003
+- author: TheChech
+  changes:
+    - type: Fix
+      message: Fixed gas pressure pump windows waiting on the server before updating.
+    - type: Fix
+      message: >-
+        Fixed open gaslock windows not updating when their settings are changed
+        from elsewhere, such as an atmos alerts console.
+  id: 2828
+  time: '2026-12-27T15:22:18.0000000+00:00'
+  url: https://github.com/Triad-Sector-org/Triad_Sector/pull/991
