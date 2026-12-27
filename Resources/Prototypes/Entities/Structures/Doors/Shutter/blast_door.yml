@@ -204,3 +204,21 @@
     node: frame1
   placement:
     mode: SnapgridCenter
+
+- type: entity
+  id: BlastDoorTDF
+  parent: BlastDoor
+  suffix: TDF, Locked
+  components:
+  - type: ContainerFill
+    containers:
+      board: [ DoorElectronicsSecurity ]
+
+- type: entity
+  id: BlastDoorArmouryTDF
+  parent: BlastDoor
+  suffix: TDF Armoury, Locked
+  components:
+  - type: ContainerFill
+    containers:
+      board: [ DoorElectronicsTdfLieutenant ]

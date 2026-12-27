@@ -157,7 +157,7 @@
   components:
   - type: ContainerFill
     containers:
-      board: [ DoorElectronicsArmory ]
+      board: [ DoorElectronicsTdfPatrolTeamLeader ] # Triad Change
   - type: Wires
     layoutId: AirlockArmory
 
@@ -168,7 +168,7 @@
   components:
   - type: ContainerFill
     containers:
-      board: [ DoorElectronicsArmory ]
+      board: [ DoorElectronicsTdfPatrolTeamLeader ] # Triad Change
   - type: Wires
     layoutId: AirlockArmory
 

@@ -3,7 +3,7 @@
   parent: BaseStructure
   name: statue of a slain tdf
   suffix: Oni
-  description: A statue of an unknown Oni, who stood their ground protecting the innocent.
+  description: A statue of an Oni, who stood their ground protecting the innocent.
   components:
   - type: Sprite
     noRot: true
@@ -11,3 +11,45 @@
     state: tdfwarriorstatue
     drawdepth: Mobs
     offset: "0.0,0.5"
+
+- type: entity
+  id: TDFEngineerStatue
+  parent: BaseStructure
+  name: statue of a slain tdf
+  suffix: Moth
+  description: A statue of a Moth, who froze so others could be warm.
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: _Triad/Structure/Decoration/statues.rsi
+    state: tdfengineerstatue
+    drawdepth: Mobs
+    offset: "0.0,0.5"
+
+- type: entity
+  id: TDFMedicalStatue
+  parent: BaseStructure
+  name: statue of a slain tdf
+  suffix: Feroxi
+  description: A statue of a Feroxi, who gave their hands for others lives.
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: _Triad/Structure/Decoration/statues.rsi
+    state: tdfmedicalstatue
+    drawdepth: Mobs
+    offset: "0.0,0.5"
+
+- type: entity
+  id: TDFGunnerStatue
+  parent: BaseStructure
+  name: statue of a slain tdf
+  suffix: Tajara
+  description: A statue of a Tajaran, who got refugees to safety.
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: _Triad/Structure/Decoration/statues.rsi
+    state: tdfgunnerstatue
+    drawdepth: Mobs
+    offset: "0.0,1"
