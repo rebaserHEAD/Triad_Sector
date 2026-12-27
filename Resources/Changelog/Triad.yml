@@ -7248,3 +7248,10 @@ Entries:
   id: 2823
   time: '2026-12-26T13:41:39.0000000+00:00'
   url: https://github.com/Triad-Sector-org/Triad_Sector/pull/997
+- author: TheRealMasterChief117
+  changes:
+    - type: Fix
+      message: Fixed an issue with mobs inside of containers with ship saving
+  id: 2824
+  time: '2026-12-27T14:37:44.0000000+00:00'
+  url: https://github.com/Triad-Sector-org/Triad_Sector/pull/1001
