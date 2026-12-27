@@ -7282,3 +7282,13 @@ Entries:
   id: 2825
   time: '2026-12-27T14:43:56.0000000+00:00'
   url: https://github.com/Triad-Sector-org/Triad_Sector/pull/1000
+- author: asterisksoda
+  changes:
+    - type: Fix
+      message: >-
+        Emotes that treat the emoter's displayed name as a proper noun now
+        capitalize the "the" at the beginning of the message (e.g. "The young
+        person claps." instead of "the young person claps.").
+  id: 2826
+  time: '2026-12-27T15:00:50.0000000+00:00'
+  url: https://github.com/Triad-Sector-org/Triad_Sector/pull/1002
