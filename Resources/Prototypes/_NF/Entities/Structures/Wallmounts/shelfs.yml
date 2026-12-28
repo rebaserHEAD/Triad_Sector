@@ -48,9 +48,13 @@
         acts: ["Destruction"]
   - type: Storage
     grid:
+# Triad: Updates SheflWallFreezerWhite to share the same storage size as the other shelves
+#    - 0,0,5,1
+#    - 0,3,5,4
+#    - 0,6,5,6
     - 0,0,5,1
     - 0,3,5,4
-    - 0,6,5,6
+# Triad End
     maxItemSize: Normal
   - type: Construction
     graph: WallFreezer

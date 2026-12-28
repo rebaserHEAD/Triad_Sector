@@ -35,8 +35,12 @@
   - type: WallMount
   - type: Storage
     grid:
-    - 0,0,3,1
-    - 0,3,3,4
+# Triad: Updates ShelfBase storage grid to standardize all shelves to use two 6x2 grids instead of two 4x2 grids.
+#    - 0,0,3,1
+#    - 0,3,3,4
+    - 0,0,5,1
+    - 0,3,5,4
+# Triad End
     maxItemSize: Normal
   - type: UserInterface
     interfaces:
@@ -318,11 +322,13 @@
             max: 4
       - !type:DoActsBehavior
         acts: ["Destruction"]
-  - type: Storage
-    grid:
-    - 0,0,5,1
-    - 0,3,5,4
-    maxItemSize: Normal
+# Triad: Removes the redifined storage component from unique shelves since they're all now defined by ShelfBase
+#  - type: Storage
+#    grid:
+#    - 0,0,5,1
+#    - 0,3,5,4
+#    maxItemSize: Normal
+# Triad End
     # whitelist: # Frontier
     #   tags: # Frontier
     #     - DrinkGlass # Frontier
@@ -372,11 +378,13 @@
             max: 2
       - !type:DoActsBehavior
         acts: ["Destruction"]
-  - type: Storage
-    grid:
-    - 0,0,5,1
-    - 0,3,5,4
-    maxItemSize: Normal
+# Triad: Removes the redifined storage component from unique shelves since they're all now defined by ShelfBase
+#  - type: Storage
+#    grid:
+#    - 0,0,5,1
+#    - 0,3,5,4
+#    maxItemSize: Normal
+# Triad End
     # whitelist: # Frontier
     #   tags: # Frontier
     #     - DrinkBottle # Frontier
@@ -444,11 +452,13 @@
             max: 1
       - !type:DoActsBehavior
         acts: ["Destruction"]
-  - type: Storage
-    grid:
-    - 0,0,5,1
-    - 0,3,5,4
-    maxItemSize: Normal
+# Triad: Removes the redifined storage component from unique shelves since they're all now defined by ShelfBase
+#  - type: Storage
+#    grid:
+#    - 0,0,5,1
+#    - 0,3,5,4
+#    maxItemSize: Normal
+# Triad End
     # whitelist: # Frontier
     #   tags: # Frontier
     #     - ChemDispensable # Frontier
