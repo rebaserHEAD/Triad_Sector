@@ -7310,3 +7310,14 @@ Entries:
   id: 2828
   time: '2026-12-27T15:22:18.0000000+00:00'
   url: https://github.com/Triad-Sector-org/Triad_Sector/pull/991
+- author: DDrakov
+  changes:
+    - type: Tweak
+      message: Tweaked import function to refresh everytime the button is pressed
+    - type: Fix
+      message: Fixed TDF roles from getting auto purchased berths
+    - type: Fix
+      message: Fixed rare import issue when having a .PNG file that bricks the list.
+  id: 2829
+  time: '2026-12-28T12:57:36.0000000+00:00'
+  url: https://github.com/Triad-Sector-org/Triad_Sector/pull/1005
