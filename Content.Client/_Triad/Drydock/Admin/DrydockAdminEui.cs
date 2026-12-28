@@ -1,10 +1,10 @@
-using System;
-using System.Collections.Generic;
 using System.Linq;
+using System.IO;
 using Content.Client.Eui;
 using Content.Shared._Triad.Drydock.Admin;
 using Content.Shared.Eui;
 using JetBrains.Annotations;
+using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.CustomControls;
 
 namespace Content.Client._Triad.Drydock.Admin;
@@ -14,8 +14,11 @@ namespace Content.Client._Triad.Drydock.Admin;
 /// player like View Variables. A link to one already open brings it to the front.
 /// </summary>
 [UsedImplicitly]
-public sealed class DrydockAdminEui : BaseEui
+public sealed partial class DrydockAdminEui : BaseEui
 {
+    [Dependency] private ILogManager _logManager = default!;
+    [Dependency] private IFileDialogManager _dialogManager = default!;
+
     private DrydockAdminWindow? _window;
     // Reference from ClientViewVariablesManager one window per object, kept in a dictionary
     private readonly Dictionary<Guid, DrydockShipWindow> _ships = new();
@@ -62,6 +65,11 @@ public sealed class DrydockAdminEui : BaseEui
             case DrydockAdminShipViewMessage ship:
                 if (_ships.TryGetValue(ship.ShipGuid, out var shipWindow))
                     shipWindow.UpdateView(ship.View);
+                break;
+
+            case DrydockAdminExportShipResponse export:
+                if (export.YamlData != null)
+                    HandleShipExport(export.YamlData);
                 break;
 
             case DrydockAdminPlayerViewMessage player:
@@ -155,6 +163,28 @@ public sealed class DrydockAdminEui : BaseEui
     {
         var step = 0.02f * ((_ships.Count + _playerWindows.Count - 1) % 8);
         window.OpenCenteredAt(new System.Numerics.Vector2(0.5f + step, 0.5f + step));
+    }
+
+    private async void HandleShipExport(string yml)
+    {
+        var file = await _dialogManager.SaveFile(new FileDialogFilters(new FileDialogFilters.Group("yml")));
+
+        if (file == null)
+            return;
+
+        try
+        {
+            await using var writer = new StreamWriter(file.Value.fileStream);
+            await writer.WriteAsync(yml);
+        }
+        catch (Exception exception)
+        {
+            _logManager.GetSawmill("drydock.admin").Error($"Could not load YML file from export request: {exception}.");
+        }
+        finally
+        {
+            await file.Value.fileStream.DisposeAsync();
+        }
     }
 }
 

@@ -1,9 +1,5 @@
-// The drydock admin timeline.
-using System;
-using System.Collections.Generic;
 using System.Linq;
 using Content.Client.Guidebook.RichText;
-using Content.Client.Resources;
 using Content.Client.Stylesheets;
 using Content.Client.UserInterface.Controls;
 using Content.Shared._Triad.Drydock.Admin;

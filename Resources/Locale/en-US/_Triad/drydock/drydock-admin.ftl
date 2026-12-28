@@ -123,6 +123,7 @@ drydock-admin-more = More ▾
 drydock-admin-vacate = Vacate berth
 drydock-admin-vacate-stored = a stored ship lives in its berth
 drydock-admin-vacate-escrow = an escrow ship keeps its berth
+drydock-admin-export-ship = Export as YML
 drydock-admin-delete-ship = Delete ship record
 drydock-admin-delete-ship-confirm-title = Delete {$ship}
 drydock-admin-delete-ship-confirm-body = Are you sure? This [color=red]PERMANENTLY[/color] deletes the ship record for {$ship}.

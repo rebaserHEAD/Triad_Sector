@@ -39,6 +39,7 @@ public sealed partial class DrydockAdminEui : BaseEui
     [Dependency] private IServerDbManager _db = default!;
     [Dependency] private ILogManager _logManager = default!;
 
+    private readonly DrydockSystem _drydock;
     private readonly ISawmill _sawmill;
 
     private const int PageSize = 50;
@@ -59,6 +60,7 @@ public sealed partial class DrydockAdminEui : BaseEui
     public DrydockAdminEui()
     {
         IoCManager.InjectDependencies(this);
+        _drydock = IoCManager.Resolve<IEntitySystemManager>().GetEntitySystem<DrydockSystem>();
         _sawmill = _logManager.GetSawmill("drydock.admin");
     }
 
@@ -342,6 +344,21 @@ public sealed partial class DrydockAdminEui : BaseEui
                     return outcome == DrydockBerthResult.Success
                         ? "Ship record deleted. Its timeline is kept."
                         : $"Refused: {outcome}.";
+                });
+                break;
+
+            case DrydockAdminExportShipMessage exportRequest:
+                _ = Act(async () =>
+                {
+                    var shipId = exportRequest.ShipGuid;
+
+                    var yamlData = await _drydock.GetShipYamlData(shipId);
+
+                    if (yamlData == null)
+                        return "Could not export: Request did not return YML data.";
+
+                    Send(new DrydockAdminExportShipResponse { YamlData = yamlData });
+                    return $"Exported ship {shipId}. Please save as YML.";
                 });
                 break;
         }

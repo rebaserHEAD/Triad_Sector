@@ -403,6 +403,13 @@ public sealed partial class DrydockShipWindow : FancyWindow, ILinkClickHandler, 
             first = false;
         }
 
+        items.Add(new DrydockMenuButton.Item(
+            Loc.GetString("drydock-admin-export-ship"),
+            null,
+            true,
+            () => Act(new DrydockAdminExportShipMessage{ ShipGuid = ship.ShipGuid }),
+            DividerAbove: true));
+
         var isDeleteEnabled = _admins.HasFlag(AdminFlags.DrydockAdmin);
         var deleteItem = new DrydockMenuButton.Item(
             Loc.GetString("drydock-admin-delete-ship"),

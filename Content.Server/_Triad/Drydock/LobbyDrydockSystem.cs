@@ -89,7 +89,7 @@ public sealed partial class LobbyDrydockSystem : EntitySystem
             return;
         }
 
-        var yamlData = await _drydock.GetShipYamlData(shipId, owner);
+        var yamlData = await _drydock.GetShipYamlData(shipId);
 
         if (yamlData == null)
         {

@@ -5,6 +5,8 @@ using System.Text;
 using System.Threading.Tasks;
 using Content.Server._NF.Station.Components;
 using Content.Server.Ame.Components;
+using Content.Server.Botany.Components;
+using Content.Server.Botany.Systems;
 using Content.Server.Chemistry.Components;
 using Content.Server.Database;
 using Content.Server.DeviceNetwork.Systems;
@@ -18,7 +20,6 @@ using Content.Server.Power.Components;
 using Content.Server.Power.EntitySystems;
 using Content.Server.Power.Generator;
 using Content.Server.Research.Systems;
-using Content.Server.Station;
 using Content.Server.Station.Components;
 using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
@@ -65,6 +66,7 @@ public sealed partial class DrydockSystem
     [Dependency] private NPCSystem _npc = default!;
     [Dependency] private WiresSystem _wires = default!;
     [Dependency] private DeviceNetworkSystem _deviceNetwork = default!;
+    [Dependency] private PlantHolderSystem _plantHolder = default!;
     [Dependency] private ResearchSystem _research = default!;
     [Dependency] private ShuttleConsoleLockSystem _consoleLock = default!;
     [Dependency] private GeneratorSystem _generator = default!;
@@ -277,14 +279,11 @@ public sealed partial class DrydockSystem
     /// <summary>
     /// Gets a ship's first revision's raw YML data.
     /// </summary>
-    public async Task<string?> GetShipYamlData(Guid shipId, Guid owner)
+    public async Task<string?> GetShipYamlData(Guid shipId)
     {
         var header = await _store.GetShipHeader(shipId);
 
         string? yamlData = null;
-
-        if (header != null && header.OwnerUserId != owner)
-            return yamlData;
 
         if (header == null)
             return yamlData;
@@ -292,7 +291,7 @@ public sealed partial class DrydockSystem
         var ctx = new DrydockRetrieveContext
         {
             ShipId = shipId,
-            OwnerUserId = owner
+            OwnerUserId = header.OwnerUserId,
         };
 
         try
@@ -323,54 +322,41 @@ public sealed partial class DrydockSystem
             if (current == null)
                 return yamlData;
 
-            var revisions = await slice.Await(_store.ListRetrievableRevisions(ctx.ShipId));
             GuardRetrieveResume(ctx);
 
-            foreach (var revision in revisions)
+            byte[] yamlBytes;
+            try
             {
-                var isCurrent = revision == current.Ship.CurrentRevision;
-
-                await slice.Begin(DrydockPhase.Fetch, 0);
-                GuardRetrieveResume(ctx);
-
-                var stored = isCurrent
-                    ? current
-                    : await slice.Await(_store.LoadRevision(ctx.ShipId, revision));
-
-                if (stored == null)
-                    continue;
-
-                byte[] yamlBytes;
-                try
-                {
-                    yamlBytes = DecompressZstd(stored.Blob);
-                }
-                catch (Exception e)
-                {
-                    Log.Error($"Drydock: {ctx.ShipId} revision {revision} would not decompress during export, falling back: {e.Message}");
-                    continue;
-                }
-
-                if (!SHA256.HashData(yamlBytes).AsSpan().SequenceEqual(stored.Revision.Checksum))
-                {
-                    Log.Error($"Drydock: {ctx.ShipId} revision {revision} failed its checksum during export, falling back.");
-                    continue;
-                }
-
-                await slice.Begin(DrydockPhase.Serialize, 0);
-
-                try
-                {
-                    var formatVer = stored.Revision.DrydockFormatVer;
-                    await slice.Await(Task.Run(() => DetectDrift(yamlData = Encoding.UTF8.GetString(yamlBytes), formatVer)));
-                }
-                catch (Exception e) when (e is not OperationCanceledException)
-                {
-                    Log.Error($"Drydock: {ctx.ShipId} revision {revision} could not be read for drift: {e.Message}");
-                }
-
-                await slice.Begin(DrydockPhase.Commit, 0);
+                yamlBytes = DecompressZstd(current.Blob);
             }
+            catch (Exception e)
+            {
+                Log.Error(
+                    $"Drydock: {ctx.ShipId} revision {current} would not decompress during export, falling back: {e.Message}");
+                return null;
+            }
+
+            if (!SHA256.HashData(yamlBytes).AsSpan().SequenceEqual(current.Revision.Checksum))
+            {
+                Log.Error(
+                    $"Drydock: {ctx.ShipId} revision {current} failed its checksum during export, falling back.");
+                return null;
+            }
+
+            await slice.Begin(DrydockPhase.Serialize, 0);
+
+            try
+            {
+                var formatVer = current.Revision.DrydockFormatVer;
+                await slice.Await(Task.Run(() =>
+                    DetectDrift(yamlData = Encoding.UTF8.GetString(yamlBytes), formatVer)));
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                Log.Error($"Drydock: {ctx.ShipId} revision {current} could not be read for drift: {e.Message}");
+            }
+
+            await slice.Begin(DrydockPhase.Commit, 0);
         }
         catch (OperationCanceledException)
         {
@@ -1034,6 +1020,8 @@ public sealed partial class DrydockSystem
 
         await RehydrateDamageSliced(grid, slice);
 
+        await KillPlantsInTraysSliced(grid, slice);
+
         // Re-generate repair data. The purchase event typically handles this, so we need to do it here.
         // TODO: make this optional so we can have ships that don't regen repair data
         _shipRepair.GenerateRepairData(grid);
@@ -1110,6 +1098,21 @@ public sealed partial class DrydockSystem
         {
             if (TryComp<T>(uid, out var comp))
                 body(uid, comp);
+        });
+    }
+
+    /// <summary>
+    /// Kill any plants inside of hydroponics trays.
+    /// </summary>
+    private Task KillPlantsInTraysSliced(EntityUid grid, IDrydockSlice slice)
+    {
+        return SweepOnGrid<PlantHolderComponent>(grid, slice, DrydockPhase.Sweeps, (uid, holder) =>
+        {
+            if (!Exists(uid) || holder.Seed == null || holder.Dead)
+                return;
+
+            _plantHolder.Die(uid, holder);
+            holder.Health = 0;
         });
     }
 

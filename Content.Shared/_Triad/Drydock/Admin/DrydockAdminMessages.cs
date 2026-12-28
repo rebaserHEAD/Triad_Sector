@@ -310,3 +310,15 @@ public sealed class DrydockAdminDeleteShipMessage : EuiMessageBase
     public Guid ShipGuid { get; set; }
     public string? Reason { get; set; }
 }
+
+[Serializable, NetSerializable]
+public sealed class DrydockAdminExportShipMessage : EuiMessageBase
+{
+    public Guid ShipGuid { get; set; }
+}
+
+[Serializable, NetSerializable]
+public sealed class DrydockAdminExportShipResponse : EuiMessageBase
+{
+    public string? YamlData { get; set; }
+}
