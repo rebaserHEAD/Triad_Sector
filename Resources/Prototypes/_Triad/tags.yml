@@ -113,3 +113,7 @@
 # Safety deposit
 - type: Tag
   id: SafetyDepositBox
+
+# Wallmount recharger crafting tag
+- type: Tag
+  id: RechargerElectronics

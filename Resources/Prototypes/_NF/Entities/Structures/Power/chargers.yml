@@ -2,7 +2,11 @@
 - type: entity
   parent: WallWeaponCapacitorRecharger
   id: WallWeaponCapacitorRechargerOmnidirectional
-  name: wall recharger
+  #Triad Start: Updated the name and description of the wall recharger and hid it from the spawn menu so it's not used over the new one
+  categories: [HideSpawnMenu]
+  name: old wall recharger
+  description: An outdated and broken wallmounted recharger. It can still be scrapped for parts.
+  #Triad End
   suffix: Omnidirectional
   components:
   - type: WallMount

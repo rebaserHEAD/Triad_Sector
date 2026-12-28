@@ -66,6 +66,23 @@
   conditions:
     - !type:TileNotBlocked
 
+- type: construction
+  id: RechargerWallmount
+  name: wallmounted recharger
+  description: A wallmounted recharger.
+  graph: wallrecharger
+  startNode: start
+  targetNode: finish
+  category: construction-category-furniture
+  icon:
+    sprite: Structures/Power/wall_recharger.rsi
+    state: empty
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canBuildInImpassable: true
+  conditions:
+  - !type:WallmountCondition {}
+
 ### Plumbing
 
 - type: construction

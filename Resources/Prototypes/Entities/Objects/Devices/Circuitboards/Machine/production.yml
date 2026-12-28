@@ -772,6 +772,11 @@
         Plastic: 30
     - type: StaticPrice
       price: 15
+# Triad: Adds a tag to the recharger machine board so it can be used in the wallmounted recharger construction recipe
+    - type: Tag
+      tags:
+      - RechargerElectronics
+# Triad End
 
 - type: entity
   id: TurboItemRechargerCircuitboard

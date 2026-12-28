@@ -1,0 +1,60 @@
+﻿- type: entity
+  id: WeaponCapacitorRechargerWallmount
+  parent: [BaseStructureWallmount, BaseMachinePowered]
+  name: recharger
+  suffix: Wallmount
+  components:
+  - type: InteractionOutline
+  - type: Sprite
+    sprite: _Triad/Structure/Wallmounts/recharger.rsi
+    layers:
+    - map: ["enum.PowerChargerVisualLayers.Base"]
+      state: "empty"
+    - map: ["enum.PowerChargerVisualLayers.Light"]
+      state: "light-off"
+      shader: "unshaded"
+  - type: Appearance
+  - type: PowerChargerVisuals
+  - type: ContainerContainer
+    containers:
+      charger_slot: !type:ContainerSlot
+  - type: ApcPowerReceiver
+    powerLoad: 1
+  - type: Charger
+    chargeRate: 50
+    slotId: charger_slot
+  - type: ItemSlots
+    slots:
+      charger_slot:
+        ejectOnInteract: true
+        whitelist:
+          components:
+          - HitscanBatteryAmmoProvider
+          - ProjectileBatteryAmmoProvider
+          - Stunbaton
+        blacklist:
+          tags:
+          - PowerCage
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 80
+      behaviors:
+      - !type:DoActsBehavior
+        acts: ["Destruction"]
+    - trigger:
+        !type:DamageTrigger
+        damage: 40
+      behaviors:
+      - !type:EmptyAllContainersBehaviour
+      - !type:DoActsBehavior
+        acts: ["Destruction"]
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+  - type: StaticPrice
+    price: 75
+  - type: Construction
+    graph: wallrecharger
+    node: finish

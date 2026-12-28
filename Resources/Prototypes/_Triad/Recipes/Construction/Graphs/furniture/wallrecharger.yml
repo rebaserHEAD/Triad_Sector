@@ -1,0 +1,44 @@
+﻿- type: constructionGraph
+  id: wallrecharger
+  start: start
+  graph:
+  - node: start
+    actions:
+    - !type:DestroyEntity {}
+    edges:
+    - to: finish
+      completed:
+      - !type:SnapToGrid { }
+      steps:
+      - material: Capacitor
+        amount: 2
+      - material: CableMV
+        amount: 5
+      - material: Steel
+        amount: 5
+      - tag: RechargerElectronics
+        name: "a recharger machine board"
+        icon:
+          sprite: "Objects/Misc/module.rsi"
+          state: "charger_APC"
+        doAfter: 2
+
+  - node: finish
+    entity: WeaponCapacitorRechargerWallmount
+    edges:
+    - to: start
+      completed:
+      - !type:SpawnPrototype
+        prototype: CapacitorStockPart
+        amount: 2
+      - !type:SpawnPrototype
+        prototype: CableMVStack1
+        amount: 5
+      - !type:SpawnPrototype
+        prototype: SheetSteel1
+        amount: 5
+      - !type:SpawnPrototype
+        prototype: WeaponCapacitorRechargerCircuitboard
+      steps:
+      - tool: Screwing
+        doAfter: 2
