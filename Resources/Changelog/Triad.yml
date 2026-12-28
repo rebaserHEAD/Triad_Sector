@@ -7328,3 +7328,10 @@ Entries:
   id: 2830
   time: '2026-12-28T12:57:52.0000000+00:00'
   url: https://github.com/Triad-Sector-org/Triad_Sector/pull/1004
+- author: MilonPL
+  changes:
+    - type: Fix
+      message: Fix pulling alert being goofy.
+  id: 2831
+  time: '2026-12-28T13:01:55.0000000+00:00'
+  url: https://github.com/Triad-Sector-org/Triad_Sector/pull/990
