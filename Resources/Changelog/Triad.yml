@@ -7335,3 +7335,16 @@ Entries:
   id: 2831
   time: '2026-12-28T13:01:55.0000000+00:00'
   url: https://github.com/Triad-Sector-org/Triad_Sector/pull/990
+- author: TheRealMasterChief117
+  changes:
+    - type: Tweak
+      message: >-
+        Plants inside of hydroponics trays now age when retrieved. Make sure to
+        clear out your plants before storing.
+    - type: Fix
+      message: >-
+        Fixed export logic with ship saving to where it would sometimes export
+        the outdated version of the ship
+  id: 2832
+  time: '2026-12-28T15:06:37.0000000+00:00'
+  url: https://github.com/Triad-Sector-org/Triad_Sector/pull/1008
