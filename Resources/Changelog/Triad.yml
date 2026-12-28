@@ -7321,3 +7321,10 @@ Entries:
   id: 2829
   time: '2026-12-28T12:57:36.0000000+00:00'
   url: https://github.com/Triad-Sector-org/Triad_Sector/pull/1005
+- author: BoskiYourk
+  changes:
+    - type: Tweak
+      message: All shelves now have two 6x2 internal storage
+  id: 2830
+  time: '2026-12-28T12:57:52.0000000+00:00'
+  url: https://github.com/Triad-Sector-org/Triad_Sector/pull/1004
