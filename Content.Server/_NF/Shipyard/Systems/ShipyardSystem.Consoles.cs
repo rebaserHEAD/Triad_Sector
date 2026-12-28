@@ -195,6 +195,8 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             return;
         }
 
+        var drydockBarred = DrydockBarsOperator(player, component); // Triad
+
         // Keep track of whether or not a voucher was used.
         // TODO: voucher purchase should be done in a separate function.
         bool voucherUsed = false;
@@ -223,7 +225,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
         }
         else
         {
-            var berthPrice = DrydockPurchaseBerthPrice(vessel, shuttleUid); // Triad: drydock, quote == charge
+            var berthPrice = drydockBarred ? 0 : DrydockPurchaseBerthPrice(vessel, shuttleUid); // Triad: drydock, quote == charge
 
             if (bank.Balance <= vessel.Price + berthPrice) // Triad: drydock, berth included
             {
@@ -243,7 +245,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
             }
         }
 
-        var shouldBuyBerth = !RefuseFullBerthClass(shipyardConsoleUid, component, player, vessel, shuttleUid) && !voucherUsed;
+        var shouldBuyBerth = !voucherUsed && !drydockBarred && !RefuseFullBerthClass(shipyardConsoleUid, component, player, vessel, shuttleUid); // Triad
 
         // Add company information to the shuttle from the ID card or voucher
         AddCompanyInformation(targetId, shuttleUid); // Triad, generic method for adding company info
@@ -614,8 +616,6 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
 
         if (args.Actor is not { Valid: true } player)
             return;
-
-        RequestImportManifest(uid, player, args.UiKey); // Triad
 
         //      mayhaps re-enable this later for HoS/SA
         //        var station = _station.GetOwningStation(uid);

@@ -1273,6 +1273,7 @@ public sealed partial class ShipyardSystem
             DeedOwnerUserId = DeedOwnerAccount(console),
             TransferOfferMinutes = offerMinutes,
             ImportableShips = viewer?.Importables ?? new(),
+            ImportsLoaded = viewer?.ImportsLoaded ?? false,
             ImportEnabled = enabled && carrier == null && _configManager.GetCVar(TriadCCVars.DrydockImportEnabled),
             DeedSale = DeedSaleFor(console.TargetIdSlot.ContainerSlot?.ContainedEntity, viewer?.Tab.DeedShip),
             RetrieveCooldownSecondsLeft = CachedRetrieveCooldownSecondsLeft(viewer?.For?.Account),

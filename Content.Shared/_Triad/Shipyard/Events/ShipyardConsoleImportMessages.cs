@@ -27,13 +27,7 @@ public sealed class DrydockImportCandidate
 }
 
 /// <summary>
-/// Server msg for the import manifest
-/// </summary>
-[Serializable, NetSerializable]
-public sealed class ShipyardConsoleImportManifestRequestMessage : BoundUserInterfaceMessage;
-
-/// <summary>
-/// The client's inventory of local saves sent to the server
+/// The client's inventory of local saves, sent when the player opens the import list
 /// </summary>
 [Serializable, NetSerializable]
 public sealed class ShipyardConsoleImportManifestMessage : BoundUserInterfaceMessage

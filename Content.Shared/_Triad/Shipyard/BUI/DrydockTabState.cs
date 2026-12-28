@@ -39,6 +39,8 @@ public sealed record DrydockTabState
     /// <summary>Legacy saves on this client the server will accept.</summary>
     public List<DrydockImportShipInfo> ImportableShips = new();
 
+    public bool ImportsLoaded;
+
     public bool ImportEnabled;
 
     /// <summary>The operator's impounded ships.</summary>

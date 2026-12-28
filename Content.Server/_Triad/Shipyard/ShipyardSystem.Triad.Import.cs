@@ -19,20 +19,6 @@ namespace Content.Server._NF.Shipyard.Systems;
 public sealed partial class ShipyardSystem
 {
     /// <summary>
-    /// Asks the client for its local saves
-    /// </summary>
-    private void RequestImportManifest(EntityUid uid, EntityUid player, Enum uiKey)
-    {
-        if (!_configManager.GetCVar(TriadCCVars.DrydockEnabled)
-            || !_configManager.GetCVar(TriadCCVars.DrydockImportEnabled))
-        {
-            return;
-        }
-
-        _ui.ServerSendUiMessage(uid, uiKey, new ShipyardConsoleImportManifestRequestMessage(), player);
-    }
-
-    /// <summary>
     /// Receives the client's list of local saves and offers the valid ones as imports. Never
     /// reports per-file results, so a client can't probe which forgeries pass.
     /// </summary>
@@ -46,10 +32,12 @@ public sealed partial class ShipyardSystem
         viewer.Importables = new();
         viewer.OfferedImports = new();
         viewer.ImportOfferAccount = null;
+        viewer.ImportsLoaded = false;
 
         if (!_configManager.GetCVar(TriadCCVars.DrydockEnabled)
             || !_configManager.GetCVar(TriadCCVars.DrydockImportEnabled))
         {
+            viewer.ImportsLoaded = true;
             RefreshDrydockUi(uid, component, player, (ShipyardConsoleUiKey)args.UiKey);
             return;
         }
@@ -59,6 +47,7 @@ public sealed partial class ShipyardSystem
             || !_mind.TryGetMind(player, out _, out var mind)
             || mind.UserId == null)
         {
+            viewer.ImportsLoaded = true;
             RefreshDrydockUi(uid, component, player, (ShipyardConsoleUiKey)args.UiKey);
             return;
         }
@@ -80,13 +69,13 @@ public sealed partial class ShipyardSystem
         ShipyardConsoleUiKey uiKey)
     {
         var enforcing = _tamperPolicy.IsEnforcing();
-        var remaining = int.MaxValue;
+        var outOfImports = false;
 
         if (enforcing && !_configManager.GetCVar(TriadCCVars.DrydockImportUnlimited))
         {
             var budget = _configManager.GetCVar(TriadCCVars.DrydockImportBudget);
             var spent = await _consumedStore.CountForPlayerAsync(operatorAccount, default);
-            remaining = Math.Max(0, budget - spent);
+            outOfImports = spent >= budget;
         }
 
         var offered = new List<DrydockImportShipInfo>();
@@ -94,7 +83,8 @@ public sealed partial class ShipyardSystem
 
         foreach (var candidate in candidates)
         {
-            if (offered.Count >= remaining)
+            // Not capped at what is left: spent files can't be told apart here and would crowd out new ones.
+            if (outOfImports)
                 break;
 
             if (string.IsNullOrWhiteSpace(candidate.FileId) || accepted.ContainsKey(candidate.FileId))
@@ -104,14 +94,14 @@ public sealed partial class ShipyardSystem
                 continue;
 
             // An already-spent file cannot be filtered out here, because that needs its hash and the
-            // manifest carries none. It is refused at import instead. An enforcing server retires the
-            // file to backup, which takes it off this list; a permissive one leaves it on the
+            // manifest carries none. It is refused at import instead. An enforcing server then retires
+            // the file to backup, which takes it off this list; a permissive one leaves it on the
             // player's disk, so there it stays listed and the refusal is what a second press meets.
             accepted[candidate.FileId] = candidate;
             offered.Add(new DrydockImportShipInfo(candidate.FileId, candidate.Name, candidate.Appraisal));
         }
 
-        // Dropped if the player closed the console meanwhile; the next open sends a fresh manifest.
+        // Dropped if the player closed the console meanwhile; opening Import again sends a fresh manifest.
         if (TerminatingOrDeleted(uid) || TerminatingOrDeleted(player)
             || !component.DrydockViewers.TryGetValue(player, out var viewer))
         {
@@ -121,6 +111,7 @@ public sealed partial class ShipyardSystem
         viewer.Importables = offered;
         viewer.OfferedImports = accepted;
         viewer.ImportOfferAccount = operatorAccount;
+        viewer.ImportsLoaded = true;
 
         RefreshDrydockUi(uid, component, player, uiKey);
     }
@@ -259,7 +250,16 @@ public sealed partial class ShipyardSystem
         var unlimited = _configManager.GetCVar(TriadCCVars.DrydockImportUnlimited);
 
         if (!unlimited && await _consumedStore.IsConsumedAsync(hash, default))
+        {
+            if (enforcing && !TerminatingOrDeleted(player))
+            {
+                RaiseNetworkEvent(new DeleteLocalShipFileMessage(fileId), session);
+                viewer.OfferedImports.Remove(fileId);
+                viewer.Importables = viewer.Importables.Where(i => i.FileId != fileId).ToList();
+            }
+
             return await RefuseAsync(uid, component, player, uiKey, Loc.GetString("shipyard-console-import-error-already-imported"));
+        }
 
         var budget = _configManager.GetCVar(TriadCCVars.DrydockImportBudget);
         if (!unlimited && await _consumedStore.CountForPlayerAsync(operatorAccount, default) >= budget)

@@ -70,6 +70,9 @@ public sealed class DrydockViewer
     /// <summary>Account the import list was built for.</summary>
     public Guid? ImportOfferAccount;
 
+    /// <summary>Whether the import list has been built since the client last sent its saves.</summary>
+    public bool ImportsLoaded;
+
     /// <summary>Bumped by every refresh, so one that finishes after a newer one is dropped.</summary>
     public int Generation;
 }

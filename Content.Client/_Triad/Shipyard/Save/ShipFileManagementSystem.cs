@@ -25,11 +25,7 @@ public sealed partial class ShipFileManagementSystem : EntitySystem
     /// </remarks>
     private static readonly List<string> DeletableShipPaths = new();
 
-    /// <summary>
-    ///     Static so a second instance of the system (integration tests run several clients in one
-    ///     process) does not enumerate the folder again.
-    /// </summary>
-    private static readonly List<string> AvailableShips = new();
+    private static readonly ResPath ExportsDir = new("/Exports");
 
     /// <summary>The import manifest's parsed header per path, with the text it was parsed from.</summary>
     private static readonly Dictionary<string, (string Text, DrydockImportCandidate Candidate)> ImportHeaderCache = new();
@@ -43,9 +39,6 @@ public sealed partial class ShipFileManagementSystem : EntitySystem
         _sawmill = _log.GetSawmill("shipsave_file_management");
 
         SubscribeNetworkEvent<DeleteLocalShipFileMessage>(HandleDeleteLocalShipFile);
-
-        if (AvailableShips.Count == 0)
-            LoadExistingShips();
     }
 
     /// <summary>Reads one save's full text for import, or null if it cannot be read.</summary>
@@ -75,8 +68,15 @@ public sealed partial class ShipFileManagementSystem : EntitySystem
     public List<DrydockImportCandidate> BuildImportManifest()
     {
         var manifest = new List<DrydockImportCandidate>();
+        var files = FindShipFiles();
 
-        foreach (var path in AvailableShips)
+        foreach (var cachedPath in new List<string>(ImportHeaderCache.Keys))
+        {
+            if (!files.Contains(cachedPath))
+                ImportHeaderCache.Remove(cachedPath);
+        }
+
+        foreach (var path in files)
         {
             try
             {
@@ -168,39 +168,33 @@ public sealed partial class ShipFileManagementSystem : EntitySystem
         return DeletableShipPaths.Remove(filePath);
     }
 
-    private void LoadExistingShips()
+    /// <summary>The ship saves directly inside Exports. Subfolders, backup included, are left alone.</summary>
+    private List<string> FindShipFiles()
     {
+        var ships = new List<string>();
+
         try
         {
-            var (ymlFiles, _) = _resourceManager.UserData.Find("*.yml", recursive: true);
+            if (!_resourceManager.UserData.IsDir(ExportsDir))
+                return ships;
 
-            foreach (var file in ymlFiles)
+            foreach (var entry in _resourceManager.UserData.DirectoryEntries(ExportsDir))
             {
-                var filePath = file.ToString();
+                if (!entry.EndsWith(".yml", StringComparison.OrdinalIgnoreCase))
+                    continue;
 
-                // Accept any .yml file in Exports (not just ship_index), but exclude backups
-                if (filePath.Contains("Exports")
-                    && !filePath.Contains("Exports/backup")
-                    && filePath.EndsWith(".yml")
-                    && !filePath.Contains("ship_index"))
-                {
-                    if (!AvailableShips.Contains(filePath))
-                        AvailableShips.Add(filePath);
-                }
+                var path = ExportsDir / entry;
+                if (!_resourceManager.UserData.IsDir(path))
+                    ships.Add(path.ToString());
             }
-
-            _sawmill.Debug($"Found {AvailableShips.Count} saved ships in the Exports directory");
-        }
-        catch (NotImplementedException)
-        {
-            // In test environments, the Find method may not be implemented
-            // This is expected and should not cause test failures
-            _sawmill.Debug("Ship file enumeration not available in test environment");
         }
         catch (Exception ex)
         {
-            _sawmill.Error($"Failed to load existing ships: {ex.Message}");
+            _sawmill.Error($"Failed to list saved ships: {ex.Message}");
         }
+
+        ships.Sort(StringComparer.OrdinalIgnoreCase);
+        return ships;
     }
 
     /// <summary>
@@ -255,9 +249,7 @@ public sealed partial class ShipFileManagementSystem : EntitySystem
                 }
             }
 
-            // Remove original entry from caches and list (do not add backup to menu)
             ImportHeaderCache.Remove(message.FilePath);
-            AvailableShips.Remove(message.FilePath);
         }
         catch (Exception ex)
         {

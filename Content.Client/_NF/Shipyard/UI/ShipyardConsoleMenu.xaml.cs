@@ -63,6 +63,8 @@ public sealed partial class ShipyardConsoleMenu : FancyWindow
 
     private bool _drydockEnabled;
 
+    private bool _drydockBarred;
+
     /// <summary>The viewing account.</summary>
     public Guid? LocalUserId;
 
@@ -276,7 +278,7 @@ public sealed partial class ShipyardConsoleMenu : FancyWindow
         ViewBerthButton.Group = viewGroup;
         ViewImportButton.Group = viewGroup;
         ViewBerthButton.OnPressed += _ => SetDrydockView(importView: false);
-        ViewImportButton.OnPressed += _ => SetDrydockView(importView: true);
+        ViewImportButton.OnPressed += _ => OpenImportView();
         SetDrydockView(importView: false);
 
         LockoutTitle.FontOverride = _resourceCache.NotoStack("Bold", 44);
@@ -384,6 +386,11 @@ public sealed partial class ShipyardConsoleMenu : FancyWindow
 
     /// <summary>Triad: raised with the file id and ship name when Import is pressed.</summary>
     public event Action<string, string>? OnImport;
+
+    /// <summary>Triad: raised when the import list is opened and needs loading.</summary>
+    public event Action? OnImportViewOpened;
+
+    private bool _importsLoaded;
 
 
     private void OnCategoryItemSelected(OptionButton.ItemSelectedEventArgs args)
@@ -505,6 +512,7 @@ public sealed partial class ShipyardConsoleMenu : FancyWindow
             {
                 var total = prototype!.Price;
                 if (_drydockEnabled
+                    && !_drydockBarred
                     && !prototype.AddComponents.ContainsKey(_componentFactory.GetComponentName<ShipSavingBlacklistComponent>())
                     && DrydockVesselBerths.TryGetBerthPrice(_protoManager, prototype.ID, out var berthPrice))
                 {
@@ -717,6 +725,7 @@ public sealed partial class ShipyardConsoleMenu : FancyWindow
         _validId = state.IsTargetIdPresent;
         _shipOutBlocksPurchase = state.Drydock.DrydockEnabled && state.Drydock.ShipsOut.Count >= _maxShipsOut; // Triad: one civilian ship out per account
         _drydockEnabled = state.Drydock.DrydockEnabled; // Triad: drydock, listings quote the berth
+        _drydockBarred = state.Drydock.DrydockOperatorBarred; // Triad
         PopulateProducts(_lastAvailableProtos, _lastUnavailableProtos, _freeListings, _validId);
 
         var hasListings = _lastAvailableProtos.Count + _lastUnavailableProtos.Count > 0;
@@ -738,6 +747,7 @@ public sealed partial class ShipyardConsoleMenu : FancyWindow
 
         _lastBerths = state.Drydock.Berths;
         _lastImportable = state.Drydock.ImportableShips; // Triad: legacy import
+        _importsLoaded = state.Drydock.ImportsLoaded; // Triad
         _lastCaptains = state.Drydock.Captains;
         // Never an alert for one's own offer; the escrow row already says it.
         _lastOffers = state.Drydock.TransferOffers.Where(o => LocalUserId == null || o.OfferedByUserId != LocalUserId).ToList();
@@ -777,12 +787,28 @@ public sealed partial class ShipyardConsoleMenu : FancyWindow
             BerthSummaryLabel.Text += Loc.GetString("shipyard-console-berths-limit", ("owned", _ownBerthClasses.Count), ("limit", berthLimit));
 
         _importEnabled = state.Drydock.ImportEnabled;
-        ViewImportButton.Text = Loc.GetString("shipyard-console-view-import", ("count", state.Drydock.ImportableShips.Count));
+        ViewImportButton.Text = _importsLoaded
+            ? Loc.GetString("shipyard-console-view-import", ("count", state.Drydock.ImportableShips.Count))
+            : Loc.GetString("shipyard-console-view-import-unloaded");
         SetDrydockView(_importView);
     }
 
     private bool _importEnabled;
     private bool _importView;
+
+    private void OpenImportView()
+    {
+        SetDrydockView(importView: true);
+
+        // A reload would rebuild the rows and drop the running import's progress.
+        if (!_importView || _import.Active)
+            return;
+
+        _importsLoaded = false;
+        _lastImportable = new();
+        PopulateImports(_lastImportable);
+        OnImportViewOpened?.Invoke();
+    }
 
     private void SetDrydockView(bool importView)
     {
@@ -974,6 +1000,7 @@ public sealed partial class ShipyardConsoleMenu : FancyWindow
         }
 
         NoImportsLabel.Visible = importable.Count == 0;
+        NoImportsLabel.Text = Loc.GetString(_importsLoaded ? "shipyard-console-import-none" : "shipyard-console-import-loading");
     }
 
     /// <summary>Hides every Import button once a confirmed import is sent.</summary>
