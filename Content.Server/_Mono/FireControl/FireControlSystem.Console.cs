@@ -161,7 +161,14 @@ public sealed partial class FireControlSystem : EntitySystem
             component.NextLog = _timing.CurTime + component.LogSpacing;
         }
 
-        UpdateUi(uid, component);
+        // Triad: removed - rebuilt the whole UI state on every 10 Hz cursor ping
+        // UpdateUi(uid, component);
+        if (args.Selected.Count > 0 || _timing.CurTime >= component.NextPingUiUpdate)
+        {
+            component.NextPingUiUpdate = _timing.CurTime + component.PingUiUpdateSpacing;
+            UpdateUi(uid, component);
+        }
+        // End Triad
 
         // Raise an event to track the cursor position even when not firing
         var fireEvent = new FireControlConsoleFireEvent(args.Coordinates, args.Selected);
@@ -255,6 +262,11 @@ public sealed partial class FireControlSystem : EntitySystem
     {
         if (!Resolve(uid, ref component))
             return;
+
+        // Triad: no viewer, no rebuild; OnUIOpened rebuilds on open (the actor is registered before BoundUIOpenedEvent)
+        if (!_ui.IsUiOpen(uid, FireControlConsoleUiKey.Key))
+            return;
+        // End Triad
 
         NavInterfaceState navState = _shuttleConsoleSystem.GetNavState(uid, _shuttleConsoleSystem.GetAllDocks());
 

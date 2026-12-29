@@ -21,4 +21,18 @@ public sealed partial class FireControlConsoleComponent : Component
 
     [DataField]
     public float LogGridLookupRange = 1024f;
+
+    // Triad: cursor-ping UI refresh throttle
+    /// <summary>
+    /// Earliest time a fire message with no weapons selected may rebuild the console UI state.
+    /// </summary>
+    [ViewVariables]
+    public TimeSpan NextPingUiUpdate = TimeSpan.Zero;
+
+    /// <summary>
+    /// Minimum time between UI rebuilds driven by cursor pings. Firing always rebuilds.
+    /// </summary>
+    [DataField]
+    public TimeSpan PingUiUpdateSpacing = TimeSpan.FromSeconds(1);
+    // End Triad
 }
