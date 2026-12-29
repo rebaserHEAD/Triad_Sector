@@ -1241,7 +1241,7 @@
         - SpeedLoaderCap
         - Cartridge45_magnumFMJ
         - SpeedLoader45_magnumFMJ
-    proto: Cartridge45_magnumAP
+    proto: Cartridge45_magnumPlasteelAP # Triad: Removes Extreme AP
 
 - type: entity
   parent: BaseItem

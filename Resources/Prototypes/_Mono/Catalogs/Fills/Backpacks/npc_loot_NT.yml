@@ -149,9 +149,11 @@
       prob: 0.1
     - id: WeaponRevolverMateba
       prob: 0.2
-    - id: AmmoBox45_magnumAP
-      amount: 2
-      prob: 0.2
+# Triad Start: Removes Extreme AP
+#    - id: AmmoBox45_magnumAP
+#      amount: 2
+#      prob: 0.2
+# Triad End
     - id: WeaponLRC21PPL
       prob: 0.08
     - id: PulsedPlasmaLaserCanister

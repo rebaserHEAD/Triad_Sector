@@ -449,3 +449,9 @@ WeaponSniperMosinExpedition: WeaponSniperMosin
 WeaponSniperCeremonialExpedition: WeaponSniperCeremonial
 WeaponSniperRepeaterExpedition: WeaponSniperRepeater
 WeaponMusketExpedition: Musket
+
+# 2026-12-29
+Cartridge45_magnumAP: Cartridge45_magnumPlasteelAP
+Magazine45_magnumPistolAP: Magazine45_magnumPistolPlasteelAP
+AmmoBox45_magnumAP: AmmoBox45_magnumPlasteelAP
+SpeedLoader45_magnumAP: SpeedLoader45_magnumPlasteelAP

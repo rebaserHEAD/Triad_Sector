@@ -173,10 +173,12 @@
   id: AmmoBox45_magnumUranium
   result: AmmoBox45_magnumUranium
 
-- type: latheRecipe
-  parent: BaseAmmoFMJIntermediateMagazineRecipe
-  id: AmmoBox45_magnumAP
-  result: AmmoBox45_magnumAP
+# Triad Start: Removes Extreme AP
+#- type: latheRecipe
+#  parent: BaseAmmoFMJIntermediateMagazineRecipe
+#  id: AmmoBox45_magnumAP
+#  result: AmmoBox45_magnumAP
+# Triad End
 
 - type: latheRecipe
   parent: BaseAmmoHPIntermediateMagazineRecipe

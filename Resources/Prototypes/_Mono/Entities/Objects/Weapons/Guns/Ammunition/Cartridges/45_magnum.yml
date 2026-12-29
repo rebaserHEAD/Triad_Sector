@@ -59,21 +59,23 @@
         map: [ "enum.AmmoVisualLayers.Tip" ]
         color: "#ff6e52"
 
-- type: entity
-  id: Cartridge45_magnumAP
-  name: cartridge (.45 magnum extreme AP) # Triad
-  description: Heavy magnum round, usually only seen in magnums or manually-cycled rifles. Top of the line when it comes to armor penetration. # Triad 
-  parent: BaseCartridge45_magnum
-  components:
-  - type: CartridgeAmmo
-    proto: Bullet45_magnumAP
-  - type: Sprite
-    layers:
-      - state: base
-        map: [ "enum.AmmoVisualLayers.Base" ]
-      - state: tip
-        map: [ "enum.AmmoVisualLayers.Tip" ]
-        color: "#0a0a0a"
+# Triad Start: Removes Extreme AP
+#- type: entity
+#  id: Cartridge45_magnumAP
+#  name: cartridge (.45 magnum extreme AP) # Triad
+#  description: Heavy magnum round, usually only seen in magnums or manually-cycled rifles. Top of the line when it comes to armor penetration.
+#  parent: BaseCartridge45_magnum
+#  components:
+#  - type: CartridgeAmmo
+#    proto: Bullet45_magnumAP
+#  - type: Sprite
+#    layers:
+#      - state: base
+#        map: [ "enum.AmmoVisualLayers.Base" ]
+#      - state: tip
+#        map: [ "enum.AmmoVisualLayers.Tip" ]
+#        color: "#0a0a0a"
+# Triad End
 
 - type: entity
   id: Cartridge45_magnumUranium

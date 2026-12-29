@@ -107,19 +107,20 @@
       map: ["enum.GunVisualLayers.Mag"]
 
 #old AP holdover
-- type: entity
-  id: Magazine45_magnumPistolAP
-  name: pistol magazine (.45 magnum extreme armor-piercing)
-  parent: BaseMagazine45_magnum
-  components:
-  - type: BallisticAmmoProvider
-    proto: Cartridge45_magnumAP
-  - type: Sprite
-    layers:
-    - state: piercing
-      map: ["enum.GunVisualLayers.Base"]
-    - state: mag-1
-      map: ["enum.GunVisualLayers.Mag"]
+# Triad Start: Removes Extreme AP
+#- type: entity
+#  id: Magazine45_magnumPistolAP
+#  name: pistol magazine (.45 magnum extreme armor-piercing)
+#  parent: BaseMagazine45_magnum
+#  components:
+#  - type: BallisticAmmoProvider
+#    proto: Cartridge45_magnumAP
+#  - type: Sprite
+#    layers:
+#    - state: piercing
+#      map: ["enum.GunVisualLayers.Base"]
+#    - state: mag-1
+#      map: ["enum.GunVisualLayers.Mag"]
 
 #Upstream
 - type: entity

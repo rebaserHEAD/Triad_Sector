@@ -491,9 +491,9 @@
   name: uplink-speedloader-45_magnum-name
   description: uplink-speedloader-magnum-desc # Triad fix typo
   icon: { sprite: /Textures/_Mono/Objects/Weapons/Guns/Ammunition/SpeedLoaders/45_magnum/45_magnum_speed_loader.rsi, state: icon }
-  productEntity: SpeedLoader45_magnumAP
+  productEntity: SpeedLoader45_magnumPlasteelAP # Triad: Removes Extreme AP
   cost:
-    Telecrystal: 15 # Mono
+    Telecrystal: 5 # Triad: This is no longer EAP, no need for it to be 15 TC
   categories:
   - UplinkAmmo
 
@@ -549,16 +549,6 @@
       blacklist:
         components:
           - SurplusBundle
-
-- type: listing #Triad
-  id: UplinkMagnumExtremeAPBox
-  name: uplink-magnum-extremeapbox-ammo-name
-  description: uplink-magnum-extremeapbox-ammo-desc
-  productEntity: AmmoBox45_magnumAP
-  cost:
-    Telecrystal: 25
-  categories:
-  - UplinkAmmo
 
 #Chemicals
 

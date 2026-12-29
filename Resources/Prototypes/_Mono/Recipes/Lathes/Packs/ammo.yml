@@ -145,7 +145,7 @@
   - AmmoBox45_magnumIncendiary
   - AmmoBox45_magnumPractice
   - AmmoBox45_magnumUranium
-  - AmmoBox45_magnumAP
+#  - AmmoBox45_magnumAP Triad: Removes Extreme AP
   - AmmoBox45_magnumHP
   - AmmoBox45_magnumRIP
   - Magazine68x52mmRubber

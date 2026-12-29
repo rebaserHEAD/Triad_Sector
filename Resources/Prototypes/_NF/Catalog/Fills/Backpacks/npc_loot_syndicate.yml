@@ -75,8 +75,10 @@
   - type: SpawnItemsOnUse
     items:
       - id: WeaponRevolverPythonAP
-      - id: SpeedLoader45_magnumAP
-      - id: SpeedLoader45_magnumAP
+# Triad Start: Removes Extreme AP
+      - id: SpeedLoader45_magnumPlasteelAP
+      - id: SpeedLoader45_magnumPlasteelAP
+# Triad End
       - id: SpaceCash5000
       # Bonus Loot T3
       - id: SpaceCash1000
