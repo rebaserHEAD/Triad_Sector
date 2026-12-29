@@ -7378,3 +7378,14 @@ Entries:
   id: 2835
   time: '2026-12-29T18:50:20.0000000+00:00'
   url: https://github.com/Triad-Sector-org/Triad_Sector/pull/1010
+- author: BoskiYourk
+  changes:
+    - type: Remove
+      message: Removed Extreme AP
+    - type: Tweak
+      message: >-
+        Changed the Extreme AP speedloader in the contravend to a normal .45
+        magnum AP speedloader, and lowered the price down to 5 TC
+  id: 2836
+  time: '2026-12-29T19:31:09.0000000+00:00'
+  url: https://github.com/Triad-Sector-org/Triad_Sector/pull/1012
