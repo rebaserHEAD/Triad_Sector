@@ -55,6 +55,16 @@
     - NFPaperStampProtected
 
 - type: entity
+  parent: PaperTfaTaxReport
+  id: PaperTfaCleanReport
+  name: debug cleaning report
+  description: An itemised list of everything removed from a ship during cleaning.
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Paper
+    content: tfa-paper-ship-clean-text # Default contents, will be edited.
+
+- type: entity
   parent: [Paper, BaseClass2AShipContrabandSilent]
   id: PaperTfaDepositBoxNoticeArtifacts
   name: safety deposit box notice

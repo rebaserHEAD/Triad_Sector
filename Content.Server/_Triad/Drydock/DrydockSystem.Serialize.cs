@@ -152,7 +152,7 @@ public sealed partial class DrydockSystem
 
         if (category != FileCategory.Grid)
         {
-            Log.Error($"Drydock store failed to save {ToPrettyString(gridUid)} as a grid. Output: {category}.");
+            Log.Error($"Drydock Log: store failed to save {ToPrettyString(gridUid)} as a grid. Output: {category}.");
             return null;
         }
 

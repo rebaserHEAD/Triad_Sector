@@ -55,6 +55,10 @@ public sealed class TriadCCVars
     public static readonly CVarDef<bool> DrydockReadOnly =
         CVarDef.Create("triad.drydock.read_only", false, CVar.SERVERONLY);
 
+    /// <summary>Drydock debug: turns on extra diagnostics, such as the itemised ship cleaning report.</summary>
+    public static readonly CVarDef<bool> DrydockDebug =
+        CVarDef.Create("triad.drydock.debug", false, CVar.SERVERONLY);
+
     /// <summary>
     /// How many revisions keep their saved document. The current revision is always kept. 0 or less
     /// prunes nothing.

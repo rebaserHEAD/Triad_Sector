@@ -530,6 +530,19 @@ public sealed class DrydockStoreContext
 
     public bool Clean = false;
 
+    /// <summary>What cleaning has sold so far.</summary>
+    public int CleanedValue;
+
+    public int CleanedCount;
+
+    /// <summary>Per-item tally, only filled while the drydock debug cvar is on.</summary>
+    public Dictionary<string, (int Quantity, int Entities)>? CleanedItems;
+
+    public string ShipName = string.Empty;
+
+    /// <summary>The phase the pipeline ended in, for the failure log.</summary>
+    public DrydockPhase? LastPhase;
+
     /// <summary>
     /// How many occupants the impound moved off, summed across all three gates because somebody can
     /// board between them. Copied onto <see cref="DrydockRevisionRequest.Evicted"/> when the hull

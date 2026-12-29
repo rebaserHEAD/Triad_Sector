@@ -25,6 +25,13 @@ public sealed partial class ShipyardConsoleComponent
     [DataField]
     public LocId TaxReportLoc = "tfa-paper-ship-tax-text";
 
+    /// <summary>Printed after a ship cleaning while the drydock debug cvar is on.</summary>
+    [DataField]
+    public EntProtoId<PaperComponent> CleanReportPaper = "PaperTfaCleanReport";
+
+    [DataField]
+    public LocId CleanReportLoc = "tfa-paper-ship-clean-text";
+
     /// <summary>Tax taken from the sale value of items deleted by ship cleaning. 0.35 is 35%.</summary>
     [DataField]
     public float CleanSaleTaxCoefficient = 0.35f;
