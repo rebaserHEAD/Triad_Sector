@@ -5,7 +5,7 @@
   name: rammer core
   description: You feel like the fact you're looking at this means this isn't safe.
   suffix: AI
-  parent: [BaseStructure, BaseFactionGearOtherFactionT0] # Triad, adjust contraband ranking
+  parent: [BaseStructure, BaseFactionGearOtherFactionT0, BaseClass2AShipContrabandSilent] # Triad, adjust contraband ranking
   components:
   - type: Destructible
     thresholds:
