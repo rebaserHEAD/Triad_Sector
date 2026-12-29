@@ -1111,8 +1111,8 @@ public sealed partial class ChatSystem : SharedChatSystem
     {
         if (string.IsNullOrEmpty(message))
             return message;
-        // Adds a period if the last character is a letter.
-        if (char.IsLetter(message[^1]))
+        // Triad: Adds a period if the last character is alphanumeric.
+        if (char.IsLetterOrDigit(message[^1]))
             message += ".";
         return message;
     }
