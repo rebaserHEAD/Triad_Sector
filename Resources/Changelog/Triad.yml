@@ -7368,3 +7368,13 @@ Entries:
   id: 2834
   time: '2026-12-29T18:42:26.0000000+00:00'
   url: https://github.com/Triad-Sector-org/Triad_Sector/pull/1011
+- author: DDrakov
+  changes:
+    - type: Fix
+      message: >-
+        Fixed hitscan weapons spawning blank entities. This should remove the
+        lag present on ships during FTL. Ships with laser mounted weapons
+        basically got fucked over by tens of thousands of blank entities
+  id: 2835
+  time: '2026-12-29T18:50:20.0000000+00:00'
+  url: https://github.com/Triad-Sector-org/Triad_Sector/pull/1010
