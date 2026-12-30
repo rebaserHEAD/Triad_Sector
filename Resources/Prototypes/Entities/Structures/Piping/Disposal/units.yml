@@ -39,9 +39,9 @@
           bounds: "-0.45,-0.45,0.45,0.45"
         density: 55
         mask:
-        - MachineMask # Triad: TableMask<MachineMask
+        - MachineMask
         layer:
-        - MachineLayer # Triad: TableLayer<MachineLayer, the ThrownItem mask must hit this layer for ThrowInsertContainer
+        - MachineLayer
   - type: Destructible
     thresholds:
     - trigger:
@@ -112,7 +112,7 @@
   - type: DisposalUnit
   - type: ThrowInsertContainer
     containerId: disposals
-    probability: 0.67 # Triad: 0.25<0.67
+    probability: 0.67
   - type: UserInterface
     interfaces:
       enum.DisposalUnitUiKey.Key:
