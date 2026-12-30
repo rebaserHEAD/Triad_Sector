@@ -207,6 +207,14 @@ namespace Content.Client.Construction
             if (!_examineSystem.InRangeUnOccluded(user, loc, 20f, predicate: predicate))
                 return false;
 
+            // Triad: a canRotate: false recipe is previewed unrotated (PlacementManager.CurrentTextures sets
+            // NoRotation) and built at Angle.Zero (server TryStartStructureConstruction), but
+            // PlacementManager.Direction is never reset between placements, so `dir` can still hold the facing of
+            // the last rotatable recipe. Pin it to South (Angle.Zero) so the ghost, its conditions and the angle it
+            // sends all match what gets built.
+            if (!prototype.CanRotate)
+                dir = Direction.South;
+
             if (!CheckConstructionConditions(prototype, loc, dir, user, showPopup: true))
                 return false;
 
